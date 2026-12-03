@@ -1,0 +1,2 @@
+{{ charts_json|json_script:"crm-charts" }}
+<script>document.addEventListener("DOMContentLoaded", () => window.crmCharts(JSON.parse(document.getElementById("crm-charts").textContent), "{{ company.currency.code }}"));</script>

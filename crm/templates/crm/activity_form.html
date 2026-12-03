@@ -1,0 +1,25 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{% if obj %}{{ obj }}{% else %}New activity{% endif %}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{% if obj %}{{ obj.summary }}{% else %}New activity{% endif %}</h1>
+{% if obj %}<span class="badge {% if obj.done %}text-bg-success{% elif obj.is_overdue %}text-bg-danger{% else %}text-bg-light{% endif %}">{% if obj.done %}Done {{ obj.done_at|date:"d M Y" }}{% elif obj.is_overdue %}Overdue{% else %}Planned{% endif %}</span>
+<a href="/crm/activities/{{ obj.pk }}/done/" class="btn btn-sm {% if obj.done %}btn-outline-secondary{% else %}btn-success{% endif %} ms-auto"><i class="bi bi-check2 me-1"></i>{% if obj.done %}Edit report{% else %}Mark as done{% endif %}</a>{% endif %}</div>
+{% if obj.done and obj.outcome %}<div class="card mb-3"><div class="card-header">Outcome / visit report</div><div class="card-body small">{{ obj.outcome|linebreaksbr }}
+{% if obj.products_presented.exists %}<div class="mt-2"><strong>Products presented:</strong> {{ obj.products_presented.all|join:", " }}</div>{% endif %}
+{% if samples %}<div class="mt-2"><strong>Samples given:</strong> {% for s in samples %}{{ s.product.name }} × {{ s.quantity|qty }}{% if s.lot_ref %} (lot {{ s.lot_ref }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}</div></div>{% endif %}
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+<div class="row g-3">{% for field in form.visible_fields %}{% if field.name not in "product lot_ref lot_expiry offered_qty offer_price" %}
+<div class="col-md-{% if field.name == 'note' %}12{% else %}6{% endif %}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>{{ field }}{% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+{% endif %}{% endfor %}</div>
+<div data-offer-fields data-offer-types="{{ offer_type_ids }}" class="mt-3 p-3 rounded border bg-light">
+  <div class="fw-semibold mb-1"><i class="bi bi-hourglass-split me-1"></i>Near-expiry offer</div>
+  <p class="crm-sub">Offer a specific lot to an existing customer before it has to be written off. {% if inventory_ready %}Lots in the near-expiry window are listed below.{% else %}Until the ERP inventory app is installed, type the lot number and expiry date.{% endif %}</p>
+  {% if lots %}<div class="mb-2 small">{% for lot in lots %}<div>{{ lot }} · expires {{ lot.expiry_date }} · {{ lot.quantity_available|qty }} available</div>{% endfor %}</div>{% endif %}
+  {% if lot_url %}<a href="{{ lot_url }}" class="small">Open the lot</a>{% endif %}
+  <div class="row g-3">{% for field in form.visible_fields %}{% if field.name in "product lot_ref lot_expiry offered_qty offer_price" %}<div class="col-md-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+</div>
+<div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Save</button><a href="{% if obj.lead_id %}/crm/leads/{{ obj.lead_id }}/{% else %}/crm/activities/{% endif %}" class="btn btn-outline-secondary">Back</a>
+{% if obj and not obj.done %}<button name="delete" value="1" class="btn btn-outline-danger ms-auto" onclick="return confirm('Delete this activity?')">Delete</button>{% endif %}</div>
+</form></div></div>
+{% endblock %}

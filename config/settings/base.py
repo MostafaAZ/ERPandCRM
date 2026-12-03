@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "sales",
     "reporting",
     # CRM apps (owned by the CRM branch) go below this line
+    "crm",
 ]
 
 MIDDLEWARE = [

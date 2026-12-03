@@ -1,0 +1,53 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+  <div><h1 class="h4 mb-1">{{ p.name }}{% if p.name_ar %} <span class="text-muted fs-6" lang="ar">{{ p.name_ar }}</span>{% endif %}</h1>
+  <div class="crm-sub">{{ p.partner_type|default:"Business type not set" }} · {{ p.region|default:"" }} {{ p.city }}
+  {% if profile %} · <span class="badge {% if profile.status == 'active' %}text-bg-success{% elif profile.status == 'lapsed' %}text-bg-warning{% elif profile.status == 'lost' %}text-bg-danger{% else %}text-bg-light{% endif %}">{{ profile.get_status_display }}</span> <span class="badge text-bg-light">Tier {{ profile.tier }}</span>{% endif %}</div></div>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a href="/contacts/{{ p.pk }}/" class="btn btn-sm btn-outline-secondary">Contact card</a>
+    {% if can_edit %}<a href="/crm/accounts/{{ p.pk }}/edit/" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>{% if profile %}Edit profile{% else %}Open CRM profile{% endif %}</a>
+    <a href="/crm/leads/new/?partner={{ p.pk }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Opportunity</a>
+    <a href="/crm/activities/new/?partner={{ p.pk }}&next=/crm/accounts/{{ p.pk }}/" class="btn btn-sm btn-outline-primary"><i class="bi bi-calendar-plus me-1"></i>Activity</a>{% endif %}
+  </div>
+</div>
+{% if missing %}<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle me-1"></i>Licence: cannot buy regulated products yet (missing or unverified {{ missing|join:", " }}). Regulatory Affairs verifies licences on the <a href="/contacts/{{ p.pk }}/">contact card</a>.</div>
+{% elif p.is_customer %}<div class="alert alert-success small py-2"><i class="bi bi-patch-check me-1"></i>Licences verified and in date: can buy regulated products.</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-4"><div class="card h-100"><div class="card-header">Profile</div><div class="card-body"><dl class="row small mb-0">
+  <dt class="col-5">Species</dt><dd class="col-7">{{ p.species.all|join:", "|default:"–" }}</dd>
+  <dt class="col-5">Herd / flock</dt><dd class="col-7">{{ p.herd_size|qty|default:"–" }}</dd>
+  <dt class="col-5">Sites / houses</dt><dd class="col-7">{{ profile.sites|default:"–" }}</dd>
+  <dt class="col-5">Cold chain</dt><dd class="col-7">{% if p.cold_chain_capable %}<i class="bi bi-snow text-info"></i> Yes{% else %}No{% endif %}</dd>
+  <dt class="col-5">Main rep</dt><dd class="col-7">{{ p.salesperson|default:"–" }}</dd>
+  {% for r in reps %}<dt class="col-5">{{ r.product_line }}</dt><dd class="col-7">{{ r.user }}</dd>{% endfor %}
+  <dt class="col-5">Yearly potential</dt><dd class="col-7">{% if profile.potential %}{{ profile.potential|money }} {{ company.currency.code }}{% else %}–{% endif %}</dd>
+  <dt class="col-5">Competitors</dt><dd class="col-7">{{ profile.competitors|default:"–" }}</dd>
+  <dt class="col-5">Phone</dt><dd class="col-7">{{ p.phone|default:p.mobile|default:"–" }}</dd>
+  {% if profile.notes %}<dt class="col-5">Notes</dt><dd class="col-7">{{ profile.notes|linebreaksbr }}</dd>{% endif %}
+</dl></div></div></div>
+<div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex">Key people{% if can_edit %}<a href="/crm/accounts/{{ p.pk }}/people/new/" class="btn btn-sm btn-outline-primary ms-auto">Add</a>{% endif %}</div>
+<div class="list-group list-group-flush">{% for kp in people %}<a class="list-group-item list-group-item-action" href="{% if can_edit %}/crm/accounts/{{ p.pk }}/people/{{ kp.pk }}/{% else %}#{% endif %}"><strong>{{ kp.person.name }}</strong>{% if kp.is_primary %} <span class="badge text-bg-primary">Main</span>{% endif %}<div class="crm-sub">{{ kp.get_role_display }} · {{ kp.get_influence_display }}{% if kp.person.job_title %} · {{ kp.person.job_title }}{% endif %}</div><div class="crm-sub">{{ kp.person.mobile|default:kp.person.phone }} {{ kp.person.email }}</div></a>
+{% empty %}<div class="list-group-item text-muted small">No key veterinarians or decision makers recorded.</div>{% endfor %}</div></div></div>
+<div class="col-lg-4"><div class="card h-100"><div class="card-header">Purchases{% if summary.source == "crm" %} <span class="badge text-bg-light" title="Until the ERP is merged, built from won CRM opportunities">from won deals</span>{% endif %}</div><div class="card-body small">
+  <div class="kpi-label">Last order</div><div class="fw-semibold mb-2">{{ summary.last_order_date|default:"No order yet" }}</div>
+  <div class="kpi-label">Last 12 months</div><div class="fw-semibold mb-2">{{ summary.revenue_12m|money }} {{ company.currency.code }} · {{ summary.orders_12m }} orders</div>
+  {% if summary.top_products %}<div class="kpi-label">Top products</div><ul class="mb-0 ps-3">{% for prod, q in summary.top_products %}<li>{{ prod.name }} × {{ q|qty }}</li>{% endfor %}</ul>{% endif %}
+</div></div></div>
+</div>
+
+<div class="row g-3 mt-0">
+<div class="col-lg-7"><div class="card"><div class="card-header">Open leads and opportunities</div>
+<div class="table-responsive"><table class="table table-sm mb-0 align-middle"><tbody>
+{% for x in open_leads %}<tr><td><a href="/crm/leads/{{ x.pk }}/">{{ x.number }} {{ x.name }}</a><div class="crm-sub">{{ x.get_kind_display }} · {{ x.stage|default:"" }} · {{ x.user|default:"unassigned" }}</div></td><td class="text-end">{{ x.expected_revenue|money }}<div class="crm-sub">{{ x.probability }}%</div></td></tr>
+{% empty %}<tr><td class="text-muted small py-3">Nothing open.</td></tr>{% endfor %}
+{% for x in closed_leads %}<tr class="text-muted small"><td><a href="/crm/leads/{{ x.pk }}/">{{ x.number }} {{ x.name }}</a></td><td class="text-end">{% if x.status == 'won' %}<span class="badge text-bg-success">Won</span>{% else %}<span class="badge text-bg-danger">Lost</span>{% endif %} {{ x.expected_revenue|money }}</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header d-flex align-items-center">Activities
+{% if can_edit and plans %}<form method="post" action="/crm/accounts/{{ p.pk }}/plan/" class="ms-auto d-flex gap-1">{% csrf_token %}<select name="plan" class="form-select form-select-sm">{% for pl in plans %}<option value="{{ pl.pk }}">{{ pl }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary text-nowrap">Launch plan</button></form>{% endif %}</div>
+<div class="list-group list-group-flush">{% for a in planned %}{% include "crm/_activity_row.html" %}{% empty %}<div class="list-group-item text-muted small">Nothing planned.</div>{% endfor %}</div>
+{% if history %}<div class="card-header border-top">History</div><div class="list-group list-group-flush">{% for a in history %}{% include "crm/_activity_row.html" %}{% endfor %}</div>{% endif %}
+</div></div>
+</div>
+{% endblock %}

@@ -15,4 +15,5 @@ urlpatterns = [
     path("sales/", include("sales.urls")),
     path("reporting/", include("reporting.urls")),
     # CRM app URLs go below this line
+    path("crm/", include("crm.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,8 @@
+{% extends "crm/_base.html" %}
+{% block title %}CRM reports{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">CRM reports</h1>
+<div class="row g-3">{% for key, info in reports.items %}<div class="col-md-6 col-xl-4"><a class="quick" href="/crm/reports/{{ key }}/"><strong>{{ info.0 }}</strong><span>{{ info.1 }}</span></a></div>{% endfor %}
+{% if can_brief %}<div class="col-md-6 col-xl-4"><a class="quick" href="/crm/briefing/"><strong>CRM briefing</strong><span>Executive summary: findings, recommendations and the reasoning behind them.</span></a></div>{% endif %}</div>
+<p class="crm-sub mt-3">Every report exports to PDF and Excel with its filters, your name and the time.</p>
+{% endblock %}

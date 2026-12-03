@@ -1,0 +1,20 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0">{{ title }}</h1>
+  {% if searchable %}<form class="ms-md-3" method="get"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search"></form>{% endif %}
+  <a href="/crm/settings/" class="btn btn-sm btn-outline-secondary ms-auto">CRM settings</a>
+  {% if can_edit %}<a href="{{ base }}new/" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New</a>{% endif %}
+</div>
+{% if intro %}<p class="text-muted small">{{ intro }}</p>{% endif %}
+{% block extra %}{% endblock %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr>{% for label, f in columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for obj in page_obj %}<tr>{% for label, f in columns %}<td>{% if forloop.first and can_edit %}<a href="{{ base }}{{ obj.pk }}/">{{ obj|attr:f }}</a>{% else %}{% with v=obj|attr:f %}{% if v is True %}<i class="bi bi-check-lg text-success"></i>{% elif v is False %}<i class="bi bi-x-lg text-muted"></i>{% else %}{{ v|default_if_none:"" }}{% endif %}{% endwith %}{% endif %}</td>{% endfor %}</tr>
+{% empty %}<tr><td colspan="{{ columns|length }}" class="text-muted text-center py-4">Nothing here yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if base == "/crm/settings/scoring/" and can_edit %}<form method="post" action="/crm/settings/scoring/rescore/" class="mt-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i>Recompute the score of every open lead</button></form>{% endif %}
+{% include "core/_pager.html" %}
+{% endblock %}

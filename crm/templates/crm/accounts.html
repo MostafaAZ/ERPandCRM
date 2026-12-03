@@ -1,0 +1,23 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Accounts</h1>
+{% if can_edit %}<a href="/crm/accounts/new/" class="btn btn-sm btn-outline-primary ms-auto">Add an existing contact</a><a href="/contacts/new/" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New contact</a>{% endif %}</div>
+<form class="row g-2 mb-3 crm-filter" method="get">
+  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Name, phone, email, reference"></div>
+  <div class="col-md-2"><select name="type" class="form-select form-select-sm"><option value="">All business types</option>{% for t in types %}<option value="{{ t.pk }}" {% if g.type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="region" class="form-select form-select-sm"><option value="">All regions</option>{% for r in regions %}<option value="{{ r.pk }}" {% if g.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><select name="status" class="form-select form-select-sm"><option value="">Status</option>{% for k, v in statuses %}<option value="{{ k }}" {% if g.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><select name="tier" class="form-select form-select-sm"><option value="">Tier</option>{% for k, v in tiers %}<option value="{{ k }}" {% if g.tier == k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="mine" class="form-select form-select-sm"><option value="{% if mine_default %}1{% else %}0{% endif %}">{% if mine_default %}My accounts{% else %}All accounts{% endif %}</option><option value="{% if mine_default %}0{% else %}1{% endif %}" {% if g.mine == "0" and mine_default or g.mine == "1" and not mine_default %}selected{% endif %}>{% if mine_default %}All accounts{% else %}My accounts{% endif %}</option></select></div>
+  <div class="col-md-1"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr><th>Account</th><th>Type</th><th>Region</th><th>Herd / flock</th><th>Rep</th><th>Status</th></tr></thead><tbody>
+{% for p in page_obj %}{% with pr=p.crm_profile %}<tr><td><a href="/crm/accounts/{{ p.pk }}/">{{ p.name }}</a>{% if pr.tier == "A" %} <span class="badge text-bg-warning">A</span>{% endif %}</td>
+<td class="small">{{ p.partner_type|default:"" }}</td><td class="small">{{ p.region|default:"" }}</td><td class="small">{{ p.herd_size|qty }}</td><td class="small">{{ p.salesperson|default:"" }}</td>
+<td>{% if pr %}<span class="badge {% if pr.status == 'active' %}text-bg-success{% elif pr.status == 'lapsed' %}text-bg-warning{% elif pr.status == 'lost' %}text-bg-danger{% else %}text-bg-light{% endif %}">{{ pr.get_status_display }}</span>{% else %}<span class="badge text-bg-light">No CRM profile</span>{% endif %}</td></tr>{% endwith %}
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No accounts found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "core/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "crm/_base.html" %}
+{% block title %}CRM briefing{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">CRM briefing</h1><span class="crm-sub">Last 90 days and the open pipeline · {% now "d M Y" %}</span>
+<div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="?export=pdf"><i class="bi bi-filetype-pdf me-1"></i>PDF</a><a class="btn btn-sm btn-outline-secondary" href="?export=xlsx"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel</a></div></div>
+<div class="card briefing mb-3"><div class="card-body">
+  <h3>Key findings</h3><ul>{% for x in data.findings %}<li>{{ x }}</li>{% endfor %}</ul>
+  <h3>Recommended actions</h3><ol class="recs">{% for x in data.actions %}<li>{{ x }}</li>{% endfor %}</ol>
+</div></div>
+<div class="row g-3 mb-3">{% for label, value in data.kpis %}<div class="col-6 col-lg-2"><div class="card kpi h-100"><div class="card-body"><div><div class="kpi-label">{{ label }}</div><div class="kpi-value fs-5">{{ value }}</div></div></div></div></div>{% endfor %}</div>
+<div class="row g-3">{% for c in data.charts %}<div class="col-xl-4 col-lg-6"><div class="card story-card h-100"><div class="card-body">
+  <div class="story-headline">{{ c.analysis.headline }}</div><div class="story-sub">{{ c.title }}</div>
+  <div class="chart-box" style="height:240px"><canvas id="chart-{{ c.id }}"></canvas></div>
+  <div class="story-analysis"><div class="analysis-src"><i class="bi bi-cpu"></i>Built-in analysis</div>
+    <p><strong>What it shows.</strong> {{ c.analysis.explain }}</p><p><strong>Impact.</strong> {{ c.analysis.impact }}</p>
+    <p><strong>Recommendation.</strong> {{ c.analysis.recommendation }}</p><p class="text-muted"><strong>Based on.</strong> {{ c.analysis.basis }}</p></div>
+</div></div></div>{% endfor %}</div>
+{% endblock %}
+{% block crm_scripts %}{% include "crm/_charts.html" %}{% endblock %}

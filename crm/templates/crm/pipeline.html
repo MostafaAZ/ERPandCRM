@@ -1,0 +1,33 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}Pipeline{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 mb-0">Pipeline</h1>
+<ul class="nav nav-pills small ms-md-3">{% for t in teams %}<li class="nav-item"><a class="nav-link py-1 {% if team.pk == t.pk %}active{% endif %}" href="?team={{ t.pk }}">{{ t.name }}</a></li>{% endfor %}<li class="nav-item"><a class="nav-link py-1 {% if not team %}active{% endif %}" href="?team=none">No team</a></li></ul>
+{% if can_edit %}<a href="/crm/leads/new/?kind=opportunity" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New opportunity</a>{% endif %}</div>
+<form class="row g-2 mb-3 crm-filter" method="get"><input type="hidden" name="team" value="{% if team %}{{ team.pk }}{% else %}none{% endif %}">
+  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ g.q }}" placeholder="Search"></div>
+  <div class="col-md-2"><select name="user" class="form-select form-select-sm"><option value="">All reps</option>{% for u in users %}<option value="{{ u.pk }}" {% if g.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="region" class="form-select form-select-sm"><option value="">All regions</option>{% for r in regions %}<option value="{{ r.pk }}" {% if g.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="won" value="1" id="won" {% if g.won == '1' %}checked{% endif %}><label class="form-check-label small" for="won">All won deals (default: last 30 days)</label></div></div>
+  <div class="col-md-1"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+</form>
+{% if can_edit %}<p class="crm-sub mb-2"><i class="bi bi-arrows-move me-1"></i>Drag a card to another stage. The probability follows the stage unless it was set by hand.</p>{% endif %}
+<div class="board" data-board data-csrf="{{ csrf_token }}">
+{% for col in columns %}
+<div class="lane {% if col.stage.folded %}folded{% endif %} {% if col.stage.is_won %}won{% endif %}">
+  <div class="lane-head"><div class="lane-title">{{ col.stage.name }} <span class="badge text-bg-light">{{ col.items|length }}</span><span class="ms-auto crm-sub">{{ col.stage.probability }}%</span></div>
+  <div class="lane-sum">{{ col.total|money }} · weighted {{ col.weighted|money }}</div></div>
+  <div class="lane-body" data-stage="{{ col.stage.pk }}">
+  {% for x in col.items %}
+    <div class="deal {% if x.is_overdue_close %}late{% endif %}" data-id="{{ x.pk }}" {% if can_edit and not x.is_won %}draggable="true"{% endif %}>
+      <a class="deal-title" href="/crm/leads/{{ x.pk }}/">{{ x.name }}</a>
+      <div class="deal-meta">{{ x.display_company }}</div>
+      <div class="deal-foot"><span class="amount">{{ x.expected_revenue|money }}</span><span class="stars">{% for i in "123" %}<i class="bi bi-star-fill {% if forloop.counter > x.priority %}off{% endif %}"></i>{% endfor %}</span>{% if x.expected_close %}<span class="crm-sub {% if x.is_overdue_close %}text-danger{% endif %}">{{ x.expected_close|date:"d M" }}</span>{% endif %}<span class="owner" title="{{ x.user|default:'Unassigned' }}">{% if x.user %}{{ x.user.first_name|slice:":1" }}{{ x.user.last_name|slice:":1" }}{% else %}?{% endif %}</span></div>
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% empty %}<div class="card w-100"><div class="empty-state"><i class="bi bi-kanban"></i>No pipeline stages yet. A sales manager can add them under CRM settings → Pipeline stages.</div></div>{% endfor %}
+</div>
+{% if no_stage %}<div class="section-title">Without a stage of this pipeline</div><div class="list-group">{% for x in no_stage %}<a class="list-group-item list-group-item-action" href="/crm/leads/{{ x.pk }}/">{{ x.number }} {{ x.name }}</a>{% endfor %}</div>{% endif %}
+{% endblock %}

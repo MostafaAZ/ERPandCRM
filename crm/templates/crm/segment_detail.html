@@ -1,0 +1,10 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ seg }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-2"><h1 class="h4 mb-0">{{ seg.name }}</h1><span class="badge text-bg-primary">{{ count }} accounts</span><a href="/crm/segments/{{ seg.pk }}/edit/" class="btn btn-sm btn-outline-primary ms-auto">Edit</a></div>
+<p class="text-muted small">{{ seg.description }}</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th>Account</th><th>Type</th><th>Region</th><th>Herd / flock</th><th>Rep</th><th>Status</th></tr></thead><tbody>
+{% for p in accounts %}<tr><td><a href="/crm/accounts/{{ p.pk }}/">{{ p.name }}</a></td><td>{{ p.partner_type|default:"" }}</td><td>{{ p.region|default:"" }}</td><td>{{ p.herd_size|qty }}</td><td>{{ p.salesperson|default:"" }}</td><td>{{ p.crm_profile.get_status_display|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No account matches.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

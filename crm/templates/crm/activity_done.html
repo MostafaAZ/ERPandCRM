@@ -1,0 +1,17 @@
+{% extends "crm/_base.html" %}
+{% block title %}Done: {{ a.summary }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">{% if a.done %}Report{% else %}Mark as done{% endif %}: {{ a.summary }}</h1>
+<p class="crm-sub">{{ a.activity_type }} · {{ a.due_date|date:"D d M Y" }} · {{ a.user }}{% if a.account %} · {{ a.account }}{% endif %}{% if a.lead %} · {{ a.lead.number }}{% endif %}</p>
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+<div class="row g-3">
+  <div class="col-12"><label class="form-label">{{ form.outcome.label }}</label>{{ form.outcome }}</div>
+  {% if a.is_offer %}<div class="col-md-6"><label class="form-label">{{ form.offer_outcome.label }}</label>{{ form.offer_outcome }}<div class="form-text">While the customer has not answered, a follow-up reminder is raised after the follow-up period.</div></div>{% endif %}
+  {% if a.is_visit or a.activity_type.category == "meeting" %}<div class="col-12"><label class="form-label">{{ form.products_presented.label }}</label><div class="border rounded p-2 checklist" style="max-height:180px;overflow:auto">{% for cb in form.products_presented %}<div class="form-check">{{ cb.tag }} <label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>{% endfor %}</div></div>{% endif %}
+</div>
+{% if a.is_visit %}<h2 class="h6 mt-4">Samples given</h2>{% include "core/_formset.html" with formset=fs %}{% endif %}
+{% if not a.done %}<h2 class="h6 mt-4">Next step</h2>
+<div class="row g-3"><div class="col-md-4"><label class="form-label">{{ form.next_type.label }}</label>{{ form.next_type }}</div><div class="col-md-3"><label class="form-label">{{ form.next_date.label }}</label>{{ form.next_date }}</div><div class="col-md-5"><label class="form-label">{{ form.next_summary.label }}</label>{{ form.next_summary }}</div></div>{% endif %}
+<div class="mt-4 d-flex gap-2"><button class="btn btn-success"><i class="bi bi-check2 me-1"></i>{% if a.done %}Save the report{% else %}Done{% endif %}</button><a href="/crm/activities/{{ a.pk }}/" class="btn btn-outline-secondary">Back</a></div>
+</form></div></div>
+{% endblock %}
