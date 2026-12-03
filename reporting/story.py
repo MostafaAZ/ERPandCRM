@@ -7,7 +7,10 @@ analysis of the same data. Both return the same shape:
     {"summary": str, "findings": [str], "impacts": [str],
      "recommendations": [{"text", "basis"}], "risks": [str], "source": "rules"}
 """
-PERSPECTIVES = [("ceo", "Chief Executive"), ("cfo", "Finance"), ("gm", "General Manager")]
+from django.utils.translation import gettext_noop as N_
+
+PERSPECTIVES = [("ceo", N_("Chief Executive")), ("cfo", N_("Finance")),
+                ("gm", N_("General Manager"))]
 PERSPECTIVE_FOCUS = {
     "ceo": "the overall picture: sales and margin, how much value expiring stock puts at "
            "risk, how much of it is recovered, and where the next risk sits",

@@ -42,6 +42,9 @@ Newest decisions at the bottom of each section.
 - **Foundation changes (reporting step):** `FoundationTestCase.assert_nav_pages_render`
   takes `language="ar"` to run the screens in Arabic; `table_view` orders an
   unordered list by newest first so pages are stable.
+- **Translations:** templates use `{% translate %}`; the shared catalog is
+  `locale/ar/LC_MESSAGES/django.po`. Run `makemessages -l ar` (core's version
+  collects table and menu labels too), translate, then `compilemessages`.
 - **Customer commercial terms** (pricelist, payment term, credit limit, credit
   hold) live in `sales.CustomerTerms`, not on `contacts.Partner`.
 
@@ -186,6 +189,16 @@ Newest decisions at the bottom of each section.
 31. **Demo stock entries carry the transfer's date.** The inventory demo
     back-dates its transfers; the late accounting seed gives their stock
     journal entries the same date so the period P&L is right.
+
+32. **Arabic.** Every screen switches to a right-to-left layout. The shell is
+    translated through Django's catalog in `locale/ar` (compiled `.mo`
+    committed): menus, list titles, columns, filters, buttons and the
+    reporting pages. `python manage.py makemessages -l ar` also collects the
+    labels of `Col`, `Filter`, `NavItem`, `register_nav`, `table_view` and
+    `Kpi` (core's override). Form labels, detail pages and the built-in
+    analysis text are still English; the AI analysis is written in Arabic
+    when the user reads the system in Arabic. The CRM adds its strings to the
+    same catalog with the same commands.
 
 ## Later items (documented, not built)
 

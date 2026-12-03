@@ -14,9 +14,11 @@ branch's notes file instead of silently working around it.
 - Python 3.11+, Django 5.2, server-rendered templates, Bootstrap 5 (vendored in
   `core/static/vendor`, so it works offline), Chart.js for charts.
 - SQLite in development, PostgreSQL in production (`DATABASE_ENGINE=postgresql`).
-- English and Arabic (RTL layout switches automatically). Interface strings are
-  plain English for now; Arabic translations will be added with Django's
-  `makemessages` / `compilemessages` into `locale/`.
+- English and Arabic (RTL layout switches automatically). Templates mark text
+  with `{% translate %}`; Arabic lives in `locale/ar/LC_MESSAGES/django.po`.
+  `python manage.py makemessages -l ar` (core's version also collects `Col`,
+  `Filter`, `NavItem`, `register_nav`, `table_view` and `Kpi` labels), then
+  `compilemessages`. Commit both the `.po` and the `.mo`.
 - Settings: `config/settings/base.py`; tests use `config/settings/test.py`.
 
 ## Who owns what

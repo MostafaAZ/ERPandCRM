@@ -179,3 +179,13 @@ class ScreenTests(ReportingTestCase):
         English and in Arabic."""
         self.assert_nav_pages_render()
         self.assert_nav_pages_render(language="ar")
+
+    def test_arabic_interface(self):
+        c = self.client_for("management")
+        c.cookies["django_language"] = "ar"
+        r = c.get("/reporting/")
+        self.assertContains(r, 'dir="rtl"')
+        self.assertContains(r, "الموجز التنفيذي")   # page title
+        self.assertContains(r, "القيمة المعرّضة للخطر")  # KPI label
+        r = c.get("/planning/plans/")
+        self.assertContains(r, "خطط الشراء")   # list screen title from table_view

@@ -16,12 +16,13 @@ from decimal import Decimal
 
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.translation import gettext_noop as N_
 
 from core.rules import rule_int
 
 ZERO = Decimal(0)
-PERIODS = [(30, "Last 30 days"), (90, "Last 90 days"), (180, "Last 6 months"),
-           (365, "Last 12 months")]
+PERIODS = [(30, N_("Last 30 days")), (90, N_("Last 90 days")), (180, N_("Last 6 months")),
+           (365, N_("Last 12 months"))]
 
 # Reference palette (dataviz skill): one emphasised hue, the rest recessive;
 # status colours only for state.
@@ -305,7 +306,7 @@ def executive(company, days=90):
             hint=f"{risk_pct}% of stock" if risk_pct is not None else "Near expiry or expired",
             status="critical" if risk_pct and risk_pct >= 10 else
             "warning" if var_value else "good"),
-        Kpi("unsold", "Projected unsold", unsold_value,
+        Kpi("unsold", N_("Projected unsold"), unsold_value,
             hint="Left at expiry at current sales",
             status="critical" if unsold_value else "good"),
         Kpi("writeoff", "Write-off value", wo_value, hint=f"{len(wo)} write-off(s)",
@@ -315,7 +316,7 @@ def executive(company, days=90):
             hint="Recovered ÷ (recovered + written off)"),
         Kpi("sell_through", "Sell-through", sell_through, "pct",
             hint="Sold ÷ (sold + on hand)"),
-        Kpi("cover", "Days of cover", cover, "days", hint="Value-weighted"),
+        Kpi("cover", N_("Days of cover"), cover, "days", hint="Value-weighted"),
         Kpi("accuracy", "Forecast accuracy", acc, "pct", hint="Last 6 complete months",
             status="" if acc is None else "good" if acc >= low_acc else "warning"),
         Kpi("overdue", "Overdue receivables", overdue,
@@ -362,24 +363,24 @@ def executive(company, days=90):
             [{"name": "Write-off value", "data": [v for _, v in items],
               "colors": emphasis(len(items))}], cur))
     tables = [
-        {"title": "Value at risk by lot", "ai": True,
-         "headers": ["Product", "Lot", "Expiry", "Days left", "On hand", f"Value ({cur})",
-                     "Projected unsold", f"Unsold value ({cur})", "Status"],
+        {"title": N_("Value at risk by lot"), "ai": True,
+         "headers": [N_("Product"), N_("Lot"), N_("Expiry"), N_("Days left"), N_("On hand"), f"Value ({cur})",
+                     N_("Projected unsold"), f"Unsold value ({cur})", N_("Status")],
          "rows": [[r["product"].name, r["lot"].name, r["lot"].expiry_date, r["days"], r["qty"],
                    r["value"], r["unsold_qty"], r["unsold_value"], r["hold"]]
                   for r in var]},
-        {"title": "Slowest-moving stock", "ai": True,
-         "headers": ["Product", "On hand", f"Value ({cur})", "Sold", "Sell-through %",
-                     "Days of cover"],
+        {"title": N_("Slowest-moving stock"), "ai": True,
+         "headers": [N_("Product"), N_("On hand"), f"Value ({cur})", N_("Sold"), N_("Sell-through %"),
+                     N_("Days of cover")],
          "rows": [[r["product"].name, r["on_hand"], r["value"], r["sold"], r["sell_through"],
                    r["cover"]] for r in sorted(
              health, key=lambda r: -(r["cover"] if r["cover"] is not None else 10 ** 6))[:10]
              if r["on_hand"]]},
-        {"title": "Forecast accuracy by product", "ai": True,
-         "headers": ["Product", "Forecast", "Actual", "Error %"],
+        {"title": N_("Forecast accuracy by product"), "ai": True,
+         "headers": [N_("Product"), N_("Forecast"), N_("Actual"), N_("Error %")],
          "rows": [[p.name, f, a, e] for p, f, a, e in acc_rows]},
     ]
-    return {"key": "executive", "title": "Executive briefing", "period": (start, end),
+    return {"key": "executive", "title": N_("Executive briefing"), "period": (start, end),
             "days": days, "currency": cur, "kpis": kpis, "charts": charts, "tables": tables,
             "facts": {"var": var, "health": health, "write_offs": wo,
                       "risk_pct": risk_pct, "low_accuracy": low_acc}}
@@ -401,7 +402,7 @@ def stock(company, days=90):
     kpis = [
         Kpi("stock", "Stock value", total, hint="At cost"),
         Kpi("risk", "Value at risk", var_value, status="warning" if var_value else "good"),
-        Kpi("unsold", "Projected unsold", unsold, status="critical" if unsold else "good"),
+        Kpi("unsold", N_("Projected unsold"), unsold, status="critical" if unsold else "good"),
         Kpi("no_sales", "Products with no sales", Decimal(len(no_sales)), "qty",
             hint=f"in {days} days"),
         Kpi("long_cover", "Over a year of cover", Decimal(len(long_cover)), "qty",
@@ -414,7 +415,7 @@ def stock(company, days=90):
             "cover", "hbar", "Days of cover for the products holding the most value",
             f"On hand ÷ average daily sales over {days} days",
             [r["product"].name for r in top],
-            [{"name": "Days of cover", "data": [min(r["cover"] or 0, 999) for r in top],
+            [{"name": N_("Days of cover"), "data": [min(r["cover"] or 0, 999) for r in top],
               "colors": [CRITICAL if r["cover"] is None or r["cover"] > 365 else
                          WARNING if r["cover"] > 180 else BLUE for r in top]}], "days"))
     if any(v for _, v in ages):
@@ -423,20 +424,20 @@ def stock(company, days=90):
                             [{"name": "Stock value", "data": [v for _, v in ages],
                               "colors": [BLUE_SOFT, BLUE_SOFT, WARNING, CRITICAL]}], cur))
     tables = [
-        {"title": "Stock health by product", "ai": True,
-         "headers": ["SKU", "Product", "On hand", f"Value ({cur})", f"Sold ({days} days)",
-                     "Sell-through %", "Days of cover"],
+        {"title": N_("Stock health by product"), "ai": True,
+         "headers": [N_("SKU"), N_("Product"), N_("On hand"), f"Value ({cur})", f"Sold ({days} days)",
+                     N_("Sell-through %"), N_("Days of cover")],
          "rows": [[r["product"].sku, r["product"].name, r["on_hand"], r["value"], r["sold"],
                    r["sell_through"], r["cover"]] for r in health]},
-        {"title": "Value at risk by lot", "ai": True,
-         "headers": ["Product", "Lot", "Expiry", "Days left", "On hand", f"Value ({cur})",
-                     "Projected unsold", f"Unsold value ({cur})", "Status"],
+        {"title": N_("Value at risk by lot"), "ai": True,
+         "headers": [N_("Product"), N_("Lot"), N_("Expiry"), N_("Days left"), N_("On hand"), f"Value ({cur})",
+                     N_("Projected unsold"), f"Unsold value ({cur})", N_("Status")],
          "rows": [[r["product"].name, r["lot"].name, r["lot"].expiry_date, r["days"], r["qty"],
                    r["value"], r["unsold_qty"], r["unsold_value"], r["hold"]] for r in var]},
-        {"title": "Stock ageing", "ai": True, "headers": ["Age", f"Value ({cur})"],
+        {"title": N_("Stock ageing"), "ai": True, "headers": [N_("Age"), f"Value ({cur})"],
          "rows": [[k, v] for k, v in ages]},
     ]
-    return {"key": "stock", "title": "Stock health", "period": (start, end), "days": days,
+    return {"key": "stock", "title": N_("Stock health"), "period": (start, end), "days": days,
             "currency": cur, "kpis": kpis, "charts": charts, "tables": tables,
             "facts": {"var": var, "health": health}}
 
@@ -477,13 +478,13 @@ def writeoff_dashboard(company, days=365):
                             f"Write-off value by reason, {cur}", [k for k, _ in items],
                             [{"name": "Write-off value", "data": [v for _, v in items],
                               "colors": emphasis(len(items))}], cur))
-    tables = [{"title": "Write-offs", "ai": True,
-               "headers": ["Reference", "Requested", "Product", "Lot", "Quantity", "Reason",
-                           f"Value ({cur})", "Status", "Disposal certificate"],
+    tables = [{"title": N_("Write-offs"), "ai": True,
+               "headers": [N_("Reference"), N_("Requested"), N_("Product"), N_("Lot"), N_("Quantity"), N_("Reason"),
+                           f"Value ({cur})", N_("Status"), N_("Disposal certificate")],
                "rows": [[s.name, timezone.localdate(s.requested_at), s.product.name,
                          s.lot.name if s.lot else "", s.quantity, s.reason.label, s.value,
                          s.get_state_display(), s.certificate_ref] for s in wo]}]
-    return {"key": "writeoffs", "title": "Write-offs and recovery", "period": (start, end),
+    return {"key": "writeoffs", "title": N_("Write-offs and recovery"), "period": (start, end),
             "days": days, "currency": cur, "kpis": kpis, "charts": charts, "tables": tables,
             "facts": {"write_offs": wo}}
 
