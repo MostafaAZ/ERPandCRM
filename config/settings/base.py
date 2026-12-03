@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "accounting",
     "purchase",
     "planning",
+    "sales",
     # CRM apps (owned by the CRM branch) go below this line
 ]
 

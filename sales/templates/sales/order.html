@@ -1,0 +1,52 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ so }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{% if so.is_quotation %}Quotation{% else %}Sales order{% endif %} {{ so }}</h1>
+  <span class="badge text-bg-secondary">{{ so.get_state_display }}</span>
+  {% if delivery_status %}<span class="badge text-bg-light">Delivery: {{ delivery_status }}</span>{% endif %}
+  {% if invoice_status %}<span class="badge text-bg-light">Invoicing: {{ invoice_status|cut:"_" }}</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-1">
+    <a class="btn btn-sm btn-outline-secondary" href="/sales/orders/{{ so.pk }}/pdf/" target="_blank"><i class="bi bi-printer me-1"></i>PDF</a>
+    {% if can_edit and so.state == "draft" or can_edit and so.state == "sent" %}<a class="btn btn-sm btn-outline-primary" href="/sales/orders/{{ so.pk }}/edit/">Edit</a>{% endif %}
+    <form method="post" class="d-flex gap-1">{% csrf_token %}
+      {% if can_edit and so.state == "draft" %}<button name="action" value="send" class="btn btn-sm btn-outline-primary">Mark as sent</button>{% endif %}
+      {% if can_edit and so.state == "draft" or can_edit and so.state == "sent" %}<button name="action" value="confirm" class="btn btn-sm btn-primary"{% if blockers %} disabled title="Resolve the blocking issues first"{% endif %}>Confirm order</button>{% endif %}
+      {% if can_approve %}<input name="comment" class="form-control form-control-sm" placeholder="Comment (to send back)"><button name="action" value="approve" class="btn btn-sm btn-success">Approve</button><button name="action" value="reject" class="btn btn-sm btn-outline-danger text-nowrap">Send back</button>{% endif %}
+      {% if can_invoice and invoice_status == "to_invoice" %}<button name="action" value="invoice" class="btn btn-sm btn-primary text-nowrap">Create invoice</button>{% endif %}
+      {% if can_edit and so.state != "done" and so.state != "cancelled" and not delivery_status == "delivered" %}<button name="action" value="cancel" class="btn btn-sm btn-outline-danger">Cancel</button>{% endif %}
+    </form>
+  </div>
+</div>
+{% for b in blockers %}<div class="alert alert-danger py-2 small mb-2"><i class="bi bi-x-octagon me-1"></i>{{ b }}</div>{% endfor %}
+{% for a in approvals %}<div class="alert alert-info py-2 small mb-2"><i class="bi bi-person-check me-1"></i>Needs approval: {{ a.text }}</div>{% endfor %}
+{% if so.state == "to_approve" %}{% for a in so.approval_reasons %}<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-hourglass-split me-1"></i>Waiting for approval: {{ a.text }}</div>{% endfor %}{% endif %}
+{% for w in warnings %}<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ w }}</div>{% endfor %}
+<div class="row g-3 mb-3">
+<div class="col-md-6"><div class="card h-100"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-4">Customer</dt><dd class="col-8"><a href="/contacts/{{ so.customer.pk }}/">{{ so.customer }}</a>{% if so.client_order_ref %} · ref. {{ so.client_order_ref }}{% endif %}</dd>
+<dt class="col-4">Date</dt><dd class="col-8">{{ so.date_order|date:"d M Y" }}{% if so.is_quotation and so.validity_date %} · valid until {{ so.validity_date|date:"d M Y" }}{% endif %}</dd>
+<dt class="col-4">Delivery date</dt><dd class="col-8">{{ so.commitment_date|date:"d M Y"|default:"As soon as possible" }}</dd>
+<dt class="col-4">Warehouse</dt><dd class="col-8">{{ so.warehouse }}</dd>
+<dt class="col-4">Salesperson</dt><dd class="col-8">{{ so.salesperson|default:"—" }}</dd>
+<dt class="col-4">Source</dt><dd class="col-8">{{ so.origin|default:"—" }}</dd>
+{% if so.approved_by %}<dt class="col-4">Approved</dt><dd class="col-8">{{ so.approved_by }}, {{ so.approved_at|date:"d M Y" }}</dd>{% endif %}
+</dl></div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-header small">Commercial terms</div><div class="card-body small"><dl class="row mb-0">
+<dt class="col-5">Price list</dt><dd class="col-7">{{ so.pricelist|default:"Sales prices" }}</dd>
+<dt class="col-5">Payment terms</dt><dd class="col-7">{{ so.payment_term|default:"—" }}</dd>
+<dt class="col-5">Currency</dt><dd class="col-7">{{ so.currency }}{% if so.currency != company.currency %} · {{ so.amount_total_company|money:company.currency }}{% endif %}</dd>
+{% if terms %}<dt class="col-5">Credit limit</dt><dd class="col-7">{% if terms.credit_limit is not None %}{{ terms.credit_limit|money:company.currency }} (open {{ exposure|money }}){% else %}No limit{% endif %}{% if terms.on_hold %} <span class="badge text-bg-danger">On hold</span>{% endif %}</dd>{% endif %}
+</dl></div></div></div></div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Product</th><th class="text-end">Ordered</th><th class="text-end">Delivered</th><th class="text-end">Invoiced</th><th class="text-end">Price list</th><th class="text-end">Unit price</th><th class="text-end">Disc.</th><th>Taxes</th><th class="text-end">Amount</th></tr></thead><tbody>
+{% for ln in lines %}<tr class="small"><td>{{ ln.description }}{% if ln.product.is_cold_chain %} <i class="bi bi-snow text-info" title="Cold chain"></i>{% endif %}{% if ln.lot %}<div class="text-muted">Lot {{ ln.lot.name }}, exp. {{ ln.lot.expiry_date|date:"d M Y" }}</div>{% endif %}</td><td class="text-end">{{ ln.quantity|qty }}</td><td class="text-end">{{ ln.qty_delivered|qty }}</td><td class="text-end">{{ ln.qty_invoiced|qty }}</td><td class="text-end text-muted">{{ ln.list_price|money }}</td><td class="text-end">{{ ln.price_unit|money }}</td><td class="text-end">{% if ln.discount %}{{ ln.discount|floatformat:-2 }}%{% endif %}</td><td>{% for t in ln.taxes.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="text-end">{{ ln.subtotal|money }}</td></tr>{% endfor %}
+<tr class="small"><td colspan="8" class="text-end">Untaxed</td><td class="text-end">{{ so.amount_untaxed|money }}</td></tr>
+<tr class="small"><td colspan="8" class="text-end">Taxes</td><td class="text-end">{{ so.amount_tax|money }}</td></tr>
+<tr class="fw-semibold"><td colspan="8" class="text-end">Total</td><td class="text-end">{{ so.amount_total|money:so.currency }}</td></tr>
+</tbody></table></div></div>
+<div class="row g-3">
+<div class="col-md-6"><h2 class="h6">Deliveries and returns</h2><ul class="list-group">{% for p in pickings %}<li class="list-group-item small d-flex"><a href="{{ p.get_absolute_url }}">{{ p }}</a><span class="ms-2 text-muted">{{ p.get_kind_display }}</span><span class="ms-auto badge text-bg-light">{{ p.get_state_display }}</span></li>{% empty %}<li class="list-group-item small text-muted">Created when the order is confirmed. Customer returns are started from a done delivery.</li>{% endfor %}</ul></div>
+<div class="col-md-6"><h2 class="h6">Invoices and credit notes</h2><ul class="list-group">{% for i in invoices %}<li class="list-group-item small d-flex"><a href="{{ i.get_absolute_url }}">{{ i }}</a><span class="ms-2 text-muted">{{ i.get_kind_display }}</span><span class="ms-auto">{{ i.amount_total|money:i.currency }} · {{ i.get_state_display }}</span></li>{% empty %}<li class="list-group-item small text-muted">No invoices yet.</li>{% endfor %}</ul></div>
+</div>
+{% if so.note %}<p class="small mt-3">{{ so.note|linebreaksbr }}</p>{% endif %}
+{% endblock %}

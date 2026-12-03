@@ -10,7 +10,8 @@ Newest decisions at the bottom of each section.
   - `sales.services.customer_sales_summary(company, customer)`
   - `inventory.services.near_expiry_lots(company, product=None, customer=None)`
 
-  Any change will be recorded here.
+  Implemented on the ERP branch with these signatures (behaviour described in
+  `docs/ARCHITECTURE.md`). Any change will be recorded here.
 - **Foundation changes (additive only).** Each one is listed here as it is made:
   - `products.ProductCategory.cost_method` (`fifo` or `average`, default `fifo`) for stock valuation.
   - `core/tables.py` and `core/templates/core/table.html`: a generic list screen
@@ -27,6 +28,12 @@ Newest decisions at the bottom of each section.
 - **Invoice signal** (`accounting/signals.py`): `invoice_changed(invoice)` after
   an invoice is created, posted, cancelled or edited. Purchase uses it to keep
   billed quantities up to date; sales will do the same.
+- **Foundation change:** `inventory.StockMove.sale_line` (nullable) links
+  delivery moves to sales order lines.
+- **Sales reps' visibility:** a user whose only sales role is `sales` sees the
+  orders they created or own, plus orders of customers they are salesperson
+  for or in their regions (`User.regions`). `sales.views.visible_orders(request)`
+  applies it; the CRM may reuse it.
 - **Stock signals** (`inventory/signals.py`): `picking_done(picking)` after a
   transfer is validated; `stock_valued(layer, move, kind)` after a valuation
   layer is created. The CRM should not need them.
@@ -116,6 +123,28 @@ Newest decisions at the bottom of each section.
     quantity projected to be left when the order expires. A changed quantity
     needs a reason. The GM approves, sends back or rejects each line, and approved
     lines become one RFQ per vendor.
+21. **Sale checks.** Some problems block confirmation, with no override: the
+    customer's licence, the product's registration in the customer's country,
+    cold-chain capability, credit hold, and the shelf life of a lot chosen on
+    the line. The shelf life required is the larger of the product's minimum
+    and the customer's (`CustomerTerms.min_shelf_life_days`), and deliveries
+    reserve FEFO with that minimum. Stock short of it is a warning: the rest
+    waits on the delivery.
+22. **Sales approvals.** A line priced more than `sales_discount_approval_pct`
+    (default 10%) below the price list needs the sales manager or GM. Going
+    over the credit limit needs finance or the GM. The credit check counts the
+    receivable plus confirmed, uninvoiced orders plus this order. Whoever
+    approves must cover every reason, and nobody approves their own order.
+23. **Invoicing policy.** Goods are invoiced on delivered quantities and services
+    on ordered quantities. Each invoice line carries the lots and expiry dates
+    delivered (`InvoiceLine.lot_info`); delivery notes print them too.
+24. **Customer returns.** Returns start from a done delivery (inventory return
+    screen). The goods arrive in quarantine and QA inspects them as for any
+    receipt. When the return is validated, the delivered quantity goes down,
+    and returned goods that were already invoiced get a draft credit note
+    against the posted invoice. Finance checks and validates it. The credit
+    does not depend on the QA outcome. Returns are internal only (no customer
+    portal in phase 1).
 
 ## Later items (documented, not built)
 
