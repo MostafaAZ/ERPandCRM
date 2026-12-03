@@ -21,7 +21,23 @@ activities and visit routes, teams, campaigns, reports). See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/erp/`](docs/erp/) and
 [`docs/crm/`](docs/crm/).
 
-## Run it
+## Run it on Windows (double-click)
+
+Two launchers sit in the project folder:
+
+- **ERP System.bat** opens the ERP (inventory, purchase, sales, accounting,
+  reporting) at http://localhost:8000
+- **CRM System.bat** opens the CRM (pipeline, activities, campaigns) at
+  http://localhost:8001
+
+The first run needs Python 3.11+ installed (python.org, with "Add to PATH"
+ticked). It creates `.venv`, installs the requirements, sets up the database
+and loads the demo data, which takes a few minutes. Later runs start in
+seconds. Both launchers share one database, so a quotation made from the CRM
+shows up in the ERP. You can run both at once and log in to each separately.
+Each server runs in a minimised window; close that window to stop it.
+
+## Run it (any system)
 
 Requires Python 3.11+.
 

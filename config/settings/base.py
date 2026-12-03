@@ -9,6 +9,16 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 PRODUCT_NAME = os.environ.get("PRODUCT_NAME", "Animal Health ERP")
+PRODUCT_TAGLINE = os.environ.get("PRODUCT_TAGLINE", "ERP and CRM for animal health companies")
+
+# One codebase can be started as separate apps over the same database (see
+# the "ERP System.bat" and "CRM System.bat" launchers). Each shows only its
+# menu sections (comma-separated keys from register_nav; empty: all) and
+# keeps its own login cookie, so both can be open at once.
+NAV_SECTIONS = [s for s in os.environ.get("NAV_SECTIONS", "").split(",") if s]
+NAV_HIDE = [s for s in os.environ.get("NAV_HIDE", "").split(",") if s]
+SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "sessionid")
+CSRF_COOKIE_NAME = os.environ.get("CSRF_COOKIE_NAME", "csrftoken")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"

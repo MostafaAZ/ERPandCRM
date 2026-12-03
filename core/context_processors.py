@@ -7,7 +7,11 @@ from .registry import NAV
 def build_nav(request):
     """Menu sections and items the user's roles allow, with badges."""
     sections = []
+    show = getattr(settings, "NAV_SECTIONS", [])
+    hide = getattr(settings, "NAV_HIDE", [])
     for s in sorted(NAV.values(), key=lambda s: s.order):
+        if (show and s.key not in show) or s.key in hide:
+            continue
         items = []
         for i in s.items:
             if i.roles and not request.user.has_role(*i.roles):
@@ -34,7 +38,8 @@ def app_context(request):
     from django.utils import translation
 
     lang = translation.get_language() or "en"
-    ctx = {"PRODUCT_NAME": settings.PRODUCT_NAME, "LANG": lang,
+    ctx = {"PRODUCT_NAME": settings.PRODUCT_NAME, "PRODUCT_TAGLINE": settings.PRODUCT_TAGLINE,
+           "LANG": lang,
            "DIR": "rtl" if lang.startswith("ar") else "ltr"}
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated and getattr(request, "company", None):

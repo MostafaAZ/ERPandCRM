@@ -5,7 +5,7 @@
   <div class="text-center mb-4">
     <span class="brand-mark mx-auto mb-3" style="width:52px;height:52px;font-size:1.5rem"><i class="bi bi-capsule"></i></span>
     <h1 class="h4 mb-1">{{ PRODUCT_NAME }}</h1>
-    <p class="text-muted mb-0">ERP and CRM for animal health companies</p>
+    <p class="text-muted mb-0">{{ PRODUCT_TAGLINE }}</p>
   </div>
   <div class="card"><div class="card-body p-4">
     <form method="post">{% csrf_token %}{% include "core/_fields.html" with col="col-12" %}

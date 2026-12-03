@@ -8,3 +8,4 @@ staticfiles/
 
 # Anthropic API key for AI analysis (never commit it)
 anthropic_api_key.txt
+.setup.lock
