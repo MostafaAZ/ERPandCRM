@@ -73,6 +73,21 @@ Newest decisions at the bottom of each section.
     `in_stock` and `sold`).
 12. **The "count due" reminder** only appears for a company that holds stock.
 
+13. **Accounting core is created before purchase.** It holds the chart of
+    accounts (templates in `accounting/charts.py`, our own numbering; Egypt with
+    14% VAT first), journals, taxes, payment terms, journal entries, invoices,
+    bills, credit notes and payments. Stock valuation layers post entries
+    automatically through `stock_valued`: receipt Dr stock / Cr goods received
+    not billed; delivery Dr cost of sales / Cr stock; count differences and
+    write-offs to their own cost-of-sales accounts; landed costs Dr stock (and
+    cost of sales for the share already sold) / Cr landed costs to allocate.
+14. **Vendor bills for stock products** post to "goods received not billed" at
+    the receipt cost (`InvoiceLine.expected_cost`); any difference with the bill
+    price goes to purchase price differences.
+15. **Foreign-currency matching** is on the currency amount. When the two sides
+    were booked at different rates, the difference is posted at once to
+    exchange gains or losses.
+
 ## Later items (documented, not built)
 
 - **Egyptian e-invoicing (ETA).** The Egyptian Tax Authority's e-invoice and
