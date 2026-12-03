@@ -1,0 +1,21 @@
+{% extends "crm/_base.html" %}
+{% block title %}{{ route }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1"><h1 class="h4 mb-0">Visits on {{ route.date|date:"l d F Y" }}</h1>
+{% if can_edit %}<a href="/crm/routes/new/?region={{ route.region_id|default:'' }}" class="btn btn-sm btn-outline-primary ms-auto">Add stops</a>
+{% if has_coords %}<form method="post" action="/crm/routes/{{ route.pk }}/action/">{% csrf_token %}<button name="action" value="optimise" class="btn btn-sm btn-outline-secondary"><i class="bi bi-shuffle me-1"></i>Order by distance</button></form>{% endif %}{% endif %}</div>
+<p class="crm-sub">{{ route.user }}{% if route.region %} · {{ route.region }}{% endif %}{% if route.start_point %} · from {{ route.start_point }}{% endif %} · {{ stops|length }} stops{% if km %} · about {{ km }} km between stops (straight line){% endif %}</p>
+<div class="card"><div class="list-group list-group-flush">
+{% for s in stops %}<div class="list-group-item d-flex align-items-center gap-3">
+  <span class="stop-num {% if s.done %}done{% endif %}">{{ forloop.counter }}</span>
+  <div class="flex-grow-1"><a href="/crm/accounts/{{ s.partner_id }}/" class="fw-semibold">{{ s.partner.name }}</a> <span class="crm-sub">{{ s.partner.region|default:"" }} {{ s.partner.city }} {{ s.partner.street }}</span>
+    <div class="crm-sub">{{ s.summary }}{% if s.due_time %} · {{ s.due_time|time:"H:i" }}{% endif %}{% if s.done %} · <span class="state-done">done</span>{% endif %}</div>
+    {% if s.done and s.outcome %}<div class="small">{{ s.outcome|truncatewords:30 }}</div>{% endif %}</div>
+  {% if can_edit %}<form method="post" action="/crm/routes/{{ route.pk }}/action/" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="stop" value="{{ s.pk }}">
+    <button name="action" value="up" class="btn btn-sm btn-outline-secondary" {% if forloop.first %}disabled{% endif %} title="Earlier"><i class="bi bi-arrow-up"></i></button>
+    <button name="action" value="down" class="btn btn-sm btn-outline-secondary" {% if forloop.last %}disabled{% endif %} title="Later"><i class="bi bi-arrow-down"></i></button>
+    {% if not s.done %}<button name="action" value="remove" class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-x"></i></button>{% endif %}</form>
+  {% if not s.done %}<a href="/crm/activities/{{ s.pk }}/done/?next=/crm/routes/{{ route.pk }}/" class="btn btn-sm btn-success">Visit report</a>{% endif %}{% endif %}
+</div>{% empty %}<div class="list-group-item text-muted">No stops.</div>{% endfor %}
+</div></div>
+{% endblock %}

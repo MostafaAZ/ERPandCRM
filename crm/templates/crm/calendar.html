@@ -1,0 +1,19 @@
+{% extends "crm/_base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a class="btn btn-sm btn-outline-secondary" href="?month={{ prev|date:'Y-m' }}{% if g.user %}&user={{ g.user }}{% endif %}{% if g.all %}&all=1{% endif %}"><i class="bi bi-chevron-left"></i></a>
+  <h1 class="h4 mb-0">{{ first|date:"F Y" }}</h1>
+  <a class="btn btn-sm btn-outline-secondary" href="?month={{ next|date:'Y-m' }}{% if g.user %}&user={{ g.user }}{% endif %}{% if g.all %}&all=1{% endif %}"><i class="bi bi-chevron-right"></i></a>
+  <a class="btn btn-sm btn-link" href="?{% if g.user %}user={{ g.user }}{% endif %}">Today</a>
+  {% if users %}<form method="get" class="ms-auto d-flex gap-2"><input type="hidden" name="month" value="{{ first|date:'Y-m' }}"><select name="user" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Default view</option>{% for u in users %}<option value="{{ u.pk }}" {% if g.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>
+  <div class="form-check text-nowrap mt-1"><input class="form-check-input" type="checkbox" name="all" value="1" id="all" {% if g.all == '1' %}checked{% endif %} onchange="this.form.submit()"><label class="form-check-label small" for="all">Everyone</label></div></form>{% endif %}
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-bordered cal mb-0"><thead><tr>{% for d in days %}<th class="small text-center">{{ d }}</th>{% endfor %}</tr></thead><tbody>
+{% for week in grid %}<tr>{% for day in week %}<td class="{% if day.other %}other{% endif %} {% if day.today %}today{% endif %}">
+<div class="daynum"><span>{{ day.date.day }}</span><a href="/crm/activities/new/?date={{ day.date|date:'Y-m-d' }}" class="text-muted" title="Plan an activity"><i class="bi bi-plus"></i></a></div>
+{% for a in day.items|slice:":5" %}<a href="/crm/activities/{{ a.pk }}/" class="ev {% if a.done %}done{% elif a.is_overdue %}overdue{% elif a.is_visit %}visit{% endif %}" title="{{ a.summary }} – {{ a.user }}"><i class="bi {{ a.activity_type.icon }}"></i> {% if a.due_time %}{{ a.due_time|time:"H:i" }} {% endif %}{{ a.summary }}</a>{% endfor %}
+{% if day.items|length > 5 %}<span class="crm-sub">+{{ day.items|length|add:"-5" }} more</span>{% endif %}
+</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

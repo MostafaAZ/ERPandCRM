@@ -1,0 +1,79 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ lead.number }} {{ lead.name }}{% endblock %}
+{% block content %}
+{% with x=lead %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-2">
+  <div><div class="crm-sub">{{ lead.get_kind_display }} {{ lead.number }}{% if lead.campaign %} · Campaign <a href="/crm/campaigns/{{ lead.campaign_id }}/">{{ lead.campaign }}</a>{% endif %}</div>
+  <h1 class="h4 mb-1">{{ lead.name }} <span class="stars fs-6">{% for i in "123" %}<i class="bi bi-star-fill {% if forloop.counter > lead.priority %}off{% endif %}"></i>{% endfor %}</span></h1>
+  <div>{% if lead.status == "won" %}<span class="badge text-bg-success">Won {{ lead.won_at|date:"d M Y" }}</span>{% elif lead.status == "lost" %}<span class="badge text-bg-danger">Lost: {{ lead.lost_reason.label|default:"" }}</span>{% if lead.lost_note %} <span class="crm-sub">{{ lead.lost_note }}</span>{% endif %}{% elif lead.status == "merged" %}<span class="badge text-bg-secondary">Merged into <a class="text-white" href="/crm/leads/{{ lead.merged_into_id }}/">{{ lead.merged_into.number }}</a></span>{% endif %} {% include "crm/_grade.html" %}</div></div>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+  {% if can_edit %}
+    {% if lead.status == "open" %}
+      {% if lead.kind == "lead" %}<a href="/crm/leads/{{ lead.pk }}/convert/" class="btn btn-sm btn-primary"><i class="bi bi-arrow-right-circle me-1"></i>Convert to opportunity</a>{% else %}
+      <form method="post" action="/crm/leads/{{ lead.pk }}/won/">{% csrf_token %}<button class="btn btn-sm btn-success"><i class="bi bi-trophy me-1"></i>Won</button></form>
+      <form method="post" action="/crm/leads/{{ lead.pk }}/quotation/">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" {% if not sales_ready %}title="Available once the ERP sales app is installed"{% endif %}><i class="bi bi-file-earmark-text me-1"></i>New quotation</button></form>{% endif %}
+      <a href="/crm/leads/{{ lead.pk }}/lost/" class="btn btn-sm btn-outline-danger">Lost</a>
+    {% elif lead.status == "lost" %}<form method="post" action="/crm/leads/{{ lead.pk }}/restore/">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Restore</button></form>{% endif %}
+    <a href="/crm/leads/{{ lead.pk }}/edit/" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+  {% endif %}</div>
+</div>
+
+{% if lead.kind == "opportunity" and stages %}
+<div class="steps">{% for s in stages %}
+  {% if can_edit and lead.status == "open" %}<form method="post" action="/crm/leads/{{ lead.pk }}/stage/" class="d-inline">{% csrf_token %}<input type="hidden" name="stage" value="{{ s.pk }}"><button class="step border-0 {% if s.pk == lead.stage_id %}active{% elif s.sequence < lead.stage.sequence %}done{% endif %}"><b>{{ forloop.counter }}</b>{{ s.name }}</button></form>
+  {% else %}<span class="step {% if s.pk == lead.stage_id %}active{% elif lead.stage and s.sequence < lead.stage.sequence %}done{% endif %}"><b>{{ forloop.counter }}</b>{{ s.name }}</span>{% endif %}
+{% endfor %}</div>{% endif %}
+
+{% if duplicates %}<div class="alert alert-warning small d-flex align-items-center"><i class="bi bi-intersect me-2"></i><span>{{ duplicates|length }} similar open record{{ duplicates|length|pluralize }}: {% for d in duplicates %}<a href="/crm/leads/{{ d.pk }}/">{{ d.number }} {{ d.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.</span>{% if can_edit %}<a href="/crm/leads/{{ lead.pk }}/merge/" class="btn btn-sm btn-warning ms-auto">Review and merge</a>{% endif %}</div>{% endif %}
+{% if blockers %}<div class="alert alert-danger small"><strong>Sale checks:</strong>{% for prod, reasons in blockers.items %}<div>{{ prod.name }}: {{ reasons|join:"; " }}</div>{% endfor %}</div>{% endif %}
+
+<div class="row g-3">
+<div class="col-lg-4">
+  <div class="card mb-3"><div class="card-header">Deal</div><div class="card-body"><dl class="row small mb-0">
+    <dt class="col-5">Expected revenue</dt><dd class="col-7 fw-semibold">{{ lead.expected_revenue|money }} {{ company.currency.code }}</dd>
+    <dt class="col-5">Probability</dt><dd class="col-7">{{ lead.probability }}% {% if lead.probability_manual %}<span class="badge text-bg-light">set by hand</span>{% endif %}
+      {% if can_edit and lead.status == "open" %}<form method="post" action="/crm/leads/{{ lead.pk }}/probability/" class="d-flex gap-1 mt-1">{% csrf_token %}<input name="probability" type="number" min="0" max="99" value="{{ lead.probability }}" class="form-control form-control-sm" style="width:5rem"><button class="btn btn-sm btn-outline-secondary">Set</button>{% if lead.probability_manual %}<button name="auto" value="1" class="btn btn-sm btn-link">Use stage</button>{% endif %}</form>{% endif %}</dd>
+    <dt class="col-5">Weighted</dt><dd class="col-7">{{ lead.weighted_revenue|money }}</dd>
+    <dt class="col-5">Expected close</dt><dd class="col-7 {% if lead.is_overdue_close %}text-danger{% endif %}">{{ lead.expected_close|default:"–" }}</dd>
+    <dt class="col-5">Team</dt><dd class="col-7">{{ lead.team|default:"–" }}</dd>
+    <dt class="col-5">Salesperson</dt><dd class="col-7">{{ lead.user|default:"Unassigned" }}{% if can_edit and lead.status == "open" and not lead.user %}<form method="post" action="/crm/leads/{{ lead.pk }}/assign/">{% csrf_token %}<button class="btn btn-sm btn-link p-0">Assign by rules</button></form>{% endif %}</dd>
+    <dt class="col-5">Product line</dt><dd class="col-7">{{ lead.product_line|default:"–" }}</dd>
+    <dt class="col-5">Source</dt><dd class="col-7">{{ lead.get_source_display }}</dd>
+  </dl></div></div>
+  <div class="card mb-3"><div class="card-header">Customer</div><div class="card-body"><dl class="row small mb-0">
+    {% if lead.partner %}<dt class="col-5">Account</dt><dd class="col-7"><a href="/crm/accounts/{{ lead.partner.commercial_partner.pk }}/">{{ lead.partner }}</a></dd>{% else %}
+    <dt class="col-5">Company</dt><dd class="col-7">{{ lead.company_name|default:"–" }}</dd>{% endif %}
+    <dt class="col-5">Contact</dt><dd class="col-7">{{ lead.contact_name|default:"–" }}{% if lead.job_title %}<div class="crm-sub">{{ lead.job_title }}</div>{% endif %}</dd>
+    <dt class="col-5">Email / phone</dt><dd class="col-7">{{ lead.email|default:"" }} {{ lead.phone|default:"" }}</dd>
+    <dt class="col-5">Location</dt><dd class="col-7">{{ lead.city }} {{ lead.region|default:"" }}</dd>
+    <dt class="col-5">Business type</dt><dd class="col-7">{{ lead.account_type|default:"–" }}</dd>
+    <dt class="col-5">Species</dt><dd class="col-7">{{ lead.species.all|join:", "|default:"–" }}</dd>
+    <dt class="col-5">Herd / flock</dt><dd class="col-7">{{ lead.herd_size|qty|default:"–" }}</dd>
+  </dl></div></div>
+  <div class="card"><div class="card-header">Score {{ lead.score }} / 100</div><div class="card-body small">
+    {% for label, pts in lead.score_detail %}<div class="d-flex"><span>{{ label }}</span><span class="ms-auto {% if pts < 0 %}text-danger{% else %}text-success{% endif %}">{% if pts > 0 %}+{% endif %}{{ pts }}</span></div>{% empty %}<span class="text-muted">No scoring rule matches.</span>{% endfor %}
+    <div class="crm-sub mt-2">Hot from {{ hot }}, warm from {{ warm }} points.</div>
+  </div></div>
+</div>
+<div class="col-lg-8">
+  <div class="card mb-3"><div class="card-header d-flex align-items-center">Products of interest{% if can_edit %}<a href="/crm/leads/{{ lead.pk }}/products/" class="btn btn-sm btn-outline-primary ms-auto">Edit</a>{% endif %}</div>
+  <table class="table table-sm mb-0 align-middle"><thead><tr><th>Product</th><th class="text-end">Quantity</th><th class="text-end">Unit price</th><th class="text-end">Subtotal</th></tr></thead><tbody>
+  {% for lp in products %}<tr><td>{{ lp.product }}{% if lp.product.is_cold_chain %} <i class="bi bi-snow text-info"></i>{% endif %}{% if lp.note %}<div class="crm-sub">{{ lp.note }}</div>{% endif %}</td><td class="text-end">{{ lp.quantity|qty }} {{ lp.product.uom }}</td><td class="text-end">{{ lp.unit_price|money }}</td><td class="text-end">{{ lp.subtotal|money }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted small py-3">No products recorded yet.</td></tr>{% endfor %}
+  {% if products %}<tr><td colspan="3" class="text-end fw-semibold">Total</td><td class="text-end fw-semibold">{{ products_total|money }}</td></tr>{% endif %}
+  </tbody></table></div>
+
+  <div class="card mb-3"><div class="card-header d-flex flex-wrap align-items-center gap-2">Activities
+  {% if can_edit %}<a href="/crm/activities/new/?lead={{ lead.pk }}&next=/crm/leads/{{ lead.pk }}/" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-calendar-plus me-1"></i>Plan</a>
+  {% if plans %}<form method="post" action="/crm/leads/{{ lead.pk }}/plan/" class="d-flex gap-1">{% csrf_token %}<select name="plan" class="form-select form-select-sm">{% for p in plans %}<option value="{{ p.pk }}">{{ p }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary text-nowrap">Launch plan</button></form>{% endif %}{% endif %}</div>
+  <div class="list-group list-group-flush">{% for a in planned %}{% include "crm/_activity_row.html" %}{% empty %}<div class="list-group-item small text-muted">No next step planned.</div>{% endfor %}</div>
+  {% if done %}<div class="card-header border-top">Done</div><div class="list-group list-group-flush">{% for a in done %}{% include "crm/_activity_row.html" %}{% endfor %}</div>{% endif %}
+  </div>
+
+  <div class="card"><div class="card-header">Notes</div><div class="card-body small">{{ lead.description|linebreaksbr|default:"–" }}
+  {% if merged_from %}<div class="crm-sub mt-2">Merged from: {% for m in merged_from %}<a href="/crm/leads/{{ m.pk }}/">{{ m.number }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+  <div class="crm-sub mt-2">Created {{ lead.created_at|date:"d M Y H:i" }} by {{ lead.created_by|default:"the system" }}{% if lead.converted_at %} · converted {{ lead.converted_at|date:"d M Y" }}{% endif %}</div></div></div>
+</div>
+</div>
+{% endwith %}
+{% endblock %}

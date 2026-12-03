@@ -1,0 +1,1 @@
+{% if x.score >= hot %}<span class="grade grade-hot" title="Score {{ x.score }}">{{ x.score }} hot</span>{% elif x.score >= warm %}<span class="grade grade-warm" title="Score {{ x.score }}">{{ x.score }} warm</span>{% else %}<span class="grade grade-cold" title="Score {{ x.score }}">{{ x.score }}</span>{% endif %}

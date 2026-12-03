@@ -1,0 +1,14 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}Merge{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Merge similar records</h1>
+<p class="text-muted small">The record you keep receives the others' missing details, products of interest, activities and notes. The others are closed and point to it. A merge cannot be undone. Different people at the same farm are not duplicates: leave them unticked.</p>
+{% if candidates|length < 2 %}<div class="alert alert-info">There is nothing to merge: select at least two open records you can edit.</div><a href="{{ back }}" class="btn btn-outline-secondary">Back</a>{% else %}
+<form method="post">{% csrf_token %}<input type="hidden" name="confirm" value="1">{% for c in candidates %}<input type="hidden" name="ids" value="{{ c.pk }}">{% endfor %}
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Merge</th><th>Keep</th><th>Record</th><th>Customer / contact</th><th>Email / phone</th><th>Rep</th><th class="text-end">Expected</th><th>Created</th></tr></thead><tbody>
+{% for c in candidates %}<tr><td><input type="checkbox" class="form-check-input" name="merge" value="{{ c.pk }}" checked></td><td><input type="radio" class="form-check-input" name="master" value="{{ c.pk }}" {% if c.pk == default.pk %}checked{% endif %}></td>
+<td><a href="/crm/leads/{{ c.pk }}/">{{ c.number }}</a> {{ c.name }}<div class="crm-sub">{{ c.get_kind_display }}{% if c.stage %} · {{ c.stage }}{% endif %}</div></td>
+<td class="small">{{ c.display_company }}<div class="crm-sub">{{ c.contact_name }}</div></td><td class="small">{{ c.email }}<div class="crm-sub">{{ c.phone }}</div></td><td class="small">{{ c.user|default:"–" }}</td><td class="text-end small">{{ c.expected_revenue|money }}</td><td class="small">{{ c.created_at|date:"d M Y" }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="mt-3 d-flex gap-2"><button class="btn btn-warning">Merge</button><a href="{{ back }}" class="btn btn-outline-secondary">Cancel</a></div></form>{% endif %}
+{% endblock %}

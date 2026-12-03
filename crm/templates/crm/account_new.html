@@ -1,0 +1,8 @@
+{% extends "crm/_base.html" %}
+{% block title %}Add an account{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Add an existing contact to the CRM</h1>
+<p class="text-muted">Search the contacts that have no CRM profile yet. New customers and prospects are created under <a href="/contacts/new/">Contacts</a> or by converting a lead.</p>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width:520px"><input class="form-control" name="q" value="{{ q }}" placeholder="Company name" autofocus><button class="btn btn-primary">Search</button></form>
+{% if q %}<div class="card"><div class="list-group list-group-flush">{% for p in found %}<a class="list-group-item list-group-item-action" href="/crm/accounts/{{ p.pk }}/edit/">{{ p.name }} <span class="crm-sub">{{ p.partner_type|default:"" }} {{ p.region|default:"" }}</span></a>{% empty %}<div class="list-group-item text-muted">No contact without a CRM profile matches.</div>{% endfor %}</div></div>{% endif %}
+{% endblock %}

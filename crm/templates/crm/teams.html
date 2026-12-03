@@ -1,0 +1,16 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}Sales teams{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Sales teams</h1>
+{% if can_edit %}<a href="/crm/settings/targets/" class="btn btn-sm btn-outline-secondary ms-auto">Targets</a><a href="/crm/teams/new/" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New team</a>{% endif %}</div>
+<div class="row g-3">{% for t in items %}
+<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+  <a href="/crm/teams/{{ t.pk }}/" class="h6 d-block mb-1">{{ t.name }}</a>{% if not t.is_active %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+  <div class="crm-sub mb-2">{{ t.product_line|default:"All product lines" }} · {% for r in t.regions.all %}{{ r }}{% if not forloop.last %}, {% endif %}{% empty %}All regions{% endfor %}</div>
+  <div class="d-flex gap-3 small"><span><i class="bi bi-person me-1"></i>{{ t.leader|default:"No leader" }}</span><span><i class="bi bi-people me-1"></i>{{ t.members_n }} members</span></div>
+  <div class="mt-2"><a href="/crm/pipeline/?team={{ t.pk }}">{{ t.open_n }} open</a> · {{ t.open_value|default:0|money }} {{ company.currency.code }}</div>
+</div></div></div>
+{% empty %}<div class="col-12"><div class="card"><div class="empty-state"><i class="bi bi-people"></i>No sales teams yet.</div></div></div>{% endfor %}</div>
+<div class="section-title">Targets for {{ month|date:"F Y" }}</div>
+<div class="card">{% include "crm/_targets.html" %}</div>
+{% endblock %}

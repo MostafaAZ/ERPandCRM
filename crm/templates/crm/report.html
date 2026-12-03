@@ -1,0 +1,22 @@
+{% extends "crm/_base.html" %}
+{% block title %}{{ data.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-1"><h1 class="h4 mb-0">{{ data.title }}</h1>
+<div class="ms-auto d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="?{{ query }}{% if query %}&{% endif %}export=pdf"><i class="bi bi-filetype-pdf me-1"></i>PDF</a><a class="btn btn-sm btn-outline-secondary" href="?{{ query }}{% if query %}&{% endif %}export=xlsx"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel</a></div></div>
+<p class="text-muted small">{{ data.intro }}</p>
+<ul class="nav nav-tabs small mb-3">{% for k, info in reports.items %}<li class="nav-item"><a class="nav-link {% if k == key %}active{% endif %}" href="/crm/reports/{{ k }}/">{{ info.0 }}</a></li>{% endfor %}</ul>
+<form class="row g-2 mb-3 crm-filter" method="get">
+  <div class="col-md-2"><label class="form-label small">From</label><input type="date" name="start" value="{{ f.start|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-md-2"><label class="form-label small">To</label><input type="date" name="end" value="{{ f.end|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-md-3"><label class="form-label small">Team</label><select name="team" class="form-select form-select-sm"><option value="">All teams</option>{% for t in teams %}<option value="{{ t.pk }}" {% if f.team == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  {% if users %}<div class="col-md-3"><label class="form-label small">Rep</label><select name="user" class="form-select form-select-sm"><option value="">All reps</option>{% for u in users %}<option value="{{ u.pk }}" {% if f.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="col-md-2 d-flex align-items-end"><button class="btn btn-sm btn-outline-primary w-100">Apply</button></div>
+</form>
+{% if data.kpis %}<div class="row g-3 mb-3">{% for label, value in data.kpis %}<div class="col-6 col-lg"><div class="card kpi h-100"><div class="card-body"><div><div class="kpi-label">{{ label }}</div><div class="kpi-value fs-5">{{ value }}</div></div></div></div></div>{% endfor %}</div>{% endif %}
+{% if data.charts %}<div class="row g-3 mb-3">{% for c in data.charts %}<div class="col-lg-6"><div class="card story-card h-100"><div class="card-body"><div class="story-headline">{{ c.title }}</div><div class="chart-box" style="height:280px"><canvas id="chart-{{ c.id }}"></canvas></div></div></div></div>{% endfor %}</div>{% endif %}
+{% for t in data.tables %}<div class="section-title">{{ t.title }}</div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr>{% for h in t.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in t.rows %}<tr>{% for v in row %}<td>{% if forloop.first and t.links %}{% with link=t.links|slice:forloop.parentloop.counter|last %}<a href="{{ link }}">{{ v }}</a>{% endwith %}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ t.headers|length }}" class="text-center text-muted py-3">No data for these filters.</td></tr>{% endfor %}
+</tbody></table></div></div>{% endfor %}
+{% endblock %}
+{% block crm_scripts %}{% include "crm/_charts.html" %}{% endblock %}

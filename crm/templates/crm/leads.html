@@ -1,0 +1,37 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{{ title }}</h1>
+<span class="crm-sub">{{ count }} · {{ total|money }} {{ company.currency.code }}</span>
+<div class="ms-auto d-flex gap-2">
+{% if can_manage and kind == "lead" %}<form method="post" action="/crm/leads/assign-all/">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary"><i class="bi bi-diagram-3 me-1"></i>Assign unassigned</button></form>{% endif %}
+{% if can_edit %}<a href="/crm/leads/import/" class="btn btn-sm btn-outline-primary"><i class="bi bi-upload me-1"></i>Import CSV</a>
+<a href="/crm/leads/new/?kind={{ kind }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New {{ kind }}</a>{% endif %}</div></div>
+<form class="row g-2 mb-3 crm-filter" method="get">
+  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ g.q }}" placeholder="Title, number, company, contact, phone"></div>
+  <div class="col-md-1"><select name="status" class="form-select form-select-sm"><option value="open">Open</option><option value="won" {% if status == 'won' %}selected{% endif %}>Won</option><option value="lost" {% if status == 'lost' %}selected{% endif %}>Lost</option><option value="all" {% if status == 'all' %}selected{% endif %}>All</option></select></div>
+  <div class="col-md-2"><select name="team" class="form-select form-select-sm"><option value="">All teams</option>{% for t in teams %}<option value="{{ t.pk }}" {% if g.team == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="user" class="form-select form-select-sm"><option value="">All reps</option>{% for u in users %}<option value="{{ u.pk }}" {% if g.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><select name="region" class="form-select form-select-sm"><option value="">Region</option>{% for r in regions %}<option value="{{ r.pk }}" {% if g.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><select name="source" class="form-select form-select-sm"><option value="">Source</option>{% for k, v in sources %}<option value="{{ k }}" {% if g.source == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-md-1"><select name="grade" class="form-select form-select-sm"><option value="">Score</option><option value="hot" {% if g.grade == 'hot' %}selected{% endif %}>Hot</option><option value="warm" {% if g.grade == 'warm' %}selected{% endif %}>Warm</option><option value="cold" {% if g.grade == 'cold' %}selected{% endif %}>Cold</option></select></div>
+  <div class="col-md-1"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+  {% if status == "lost" %}<div class="col-md-3"><select name="reason" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Any lost reason</option>{% for r in reasons %}<option value="{{ r.pk }}" {% if g.reason == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.label }}</option>{% endfor %}</select></div>{% endif %}
+</form>
+<form method="post" action="/crm/leads/merge/">{% csrf_token %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr>{% if can_edit %}<th style="width:1%"></th>{% endif %}<th>Number</th><th>Title</th><th>Customer / prospect</th><th>{% if kind == "lead" %}Region{% else %}Stage{% endif %}</th><th>Rep</th><th class="text-end"><a href="?{% for k, v in g.items %}{% if k != 'order' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}order=-expected_revenue">Expected</a></th><th><a href="?{% for k, v in g.items %}{% if k != 'order' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}order=-score">Score</a></th><th>Close</th></tr></thead><tbody>
+{% for x in page_obj %}<tr>{% if can_edit %}<td><input type="checkbox" class="form-check-input" name="ids" value="{{ x.pk }}"></td>{% endif %}
+<td class="small text-nowrap"><a href="/crm/leads/{{ x.pk }}/">{{ x.number }}</a></td>
+<td><a href="/crm/leads/{{ x.pk }}/">{{ x.name }}</a> <span class="stars small">{% for i in "123" %}<i class="bi bi-star-fill {% if forloop.counter > x.priority %}off{% endif %}"></i>{% endfor %}</span>{% if x.status != "open" %} <span class="badge {% if x.status == 'won' %}text-bg-success{% elif x.status == 'lost' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ x.status|title }}</span>{% endif %}</td>
+<td class="small">{{ x.display_company }}{% if x.contact_name %}<div class="crm-sub">{{ x.contact_name }}</div>{% endif %}</td>
+<td class="small">{% if kind == "lead" %}{{ x.region|default:"" }}{% else %}{{ x.stage|default:"" }} <span class="text-muted">{{ x.probability }}%</span>{% endif %}</td>
+<td class="small">{{ x.user|default:"<span class='text-warning'>Unassigned</span>" }}</td>
+<td class="text-end small">{{ x.expected_revenue|money }}</td><td>{% include "crm/_grade.html" %}</td>
+<td class="small {% if x.is_overdue_close %}text-danger{% endif %}">{{ x.expected_close|date:"d M Y"|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="9" class="text-center text-muted py-4">Nothing found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if can_edit and page_obj %}<button class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-intersect me-1"></i>Merge the ticked records</button>{% endif %}
+</form>
+{% include "core/_pager.html" %}
+{% endblock %}

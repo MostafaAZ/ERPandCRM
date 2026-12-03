@@ -1,0 +1,62 @@
+/* CRM screens. Builds on core/app.css. */
+.crm-sub { color: var(--ink-3); font-size: .86rem; }
+.crm-filter .form-control, .crm-filter .form-select { font-size: .85rem; }
+.grade { display: inline-block; min-width: 2.6rem; text-align: center; font-weight: 700; font-size: .75rem;
+  border-radius: 999px; padding: .15rem .45rem; }
+.grade-hot { background: var(--bad-soft); color: var(--bad); }
+.grade-warm { background: var(--warn-soft); color: var(--warn); }
+.grade-cold { background: #eef1f5; color: var(--ink-3); }
+.stars { color: #f59e0b; letter-spacing: -.1em; }
+.stars .off { color: #d6dbe3; }
+.state-overdue { color: var(--bad); font-weight: 600; }
+.state-today { color: var(--warn); font-weight: 600; }
+.state-done { color: var(--ok); }
+
+/* Pipeline board */
+.board { display: flex; gap: .8rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+.lane { flex: 0 0 272px; background: #eceff4; border-radius: var(--radius); display: flex; flex-direction: column; max-height: calc(100vh - 220px); }
+.lane.folded { flex-basis: 180px; opacity: .85; }
+.lane.won { background: var(--ok-soft); }
+.lane-head { padding: .7rem .8rem .5rem; }
+.lane-title { font-weight: 650; display: flex; align-items: center; gap: .4rem; }
+.lane-sum { font-size: .78rem; color: var(--ink-3); }
+.lane-bar { height: 4px; background: #d9dee6; border-radius: 999px; overflow: hidden; margin-top: .35rem; }
+.lane-bar span { display: block; height: 100%; background: var(--brand); }
+.lane-body { padding: 0 .55rem .6rem; overflow-y: auto; min-height: 60px; flex: 1; }
+.lane-body.drop-hover { outline: 2px dashed var(--brand); outline-offset: -4px; border-radius: 10px; }
+.deal { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .55rem .65rem; margin-bottom: .5rem;
+  box-shadow: var(--shadow); cursor: grab; font-size: .86rem; }
+.deal:active { cursor: grabbing; }
+.deal.dragging { opacity: .45; }
+.deal-title { font-weight: 600; color: var(--ink); display: block; line-height: 1.3; }
+.deal-meta { color: var(--ink-3); font-size: .78rem; }
+.deal-foot { display: flex; align-items: center; gap: .4rem; margin-top: .35rem; font-size: .78rem; }
+.deal-foot .amount { font-weight: 650; color: var(--ink-2); }
+.deal-foot .owner { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--brand-soft);
+  color: var(--brand); display: grid; place-items: center; font-weight: 700; font-size: .65rem; }
+.deal.late { border-left: 3px solid var(--bad); }
+
+/* Calendar */
+.cal { table-layout: fixed; }
+.cal td { height: 112px; vertical-align: top; padding: .3rem; font-size: .78rem; }
+.cal td.other { background: #fafbfc; color: var(--ink-3); }
+.cal td.today { background: var(--brand-soft); }
+.cal .daynum { font-weight: 650; display: flex; justify-content: space-between; }
+.cal .ev { display: block; border-radius: 6px; padding: .05rem .3rem; margin-top: .15rem; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; background: #eef1f5; color: var(--ink-2); }
+.cal .ev.overdue { background: var(--bad-soft); color: var(--bad); }
+.cal .ev.done { text-decoration: line-through; opacity: .7; }
+.cal .ev.visit { background: var(--info-soft); color: var(--info); }
+
+/* Route */
+.stop-num { width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; background: var(--brand);
+  color: #fff; font-weight: 700; font-size: .8rem; }
+.stop-num.done { background: var(--ok); }
+.timeline { border-left: 2px solid var(--line); margin-left: .5rem; padding-left: 1rem; }
+.timeline .item { position: relative; margin-bottom: .8rem; }
+.timeline .item::before { content: ""; position: absolute; left: -1.38rem; top: .35rem; width: .7rem; height: .7rem; border-radius: 50%;
+  background: #fff; border: 2px solid var(--brand); }
+.timeline .item.done::before { background: var(--ok); border-color: var(--ok); }
+.progress-thin { height: 6px; }
+[dir="rtl"] .timeline { border-left: 0; border-right: 2px solid var(--line); padding-left: 0; padding-right: 1rem; margin-left: 0; margin-right: .5rem; }
+[dir="rtl"] .timeline .item::before { left: auto; right: -1.38rem; }

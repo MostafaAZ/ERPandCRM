@@ -1,0 +1,37 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-2"><div><h1 class="h4 mb-1">{{ c.name }} <span class="badge {% if c.status == 'active' %}text-bg-success{% else %}text-bg-light{% endif %} fs-6 align-middle">{{ c.get_status_display }}</span></h1>
+<div class="crm-sub">{{ c.get_kind_display }} · {{ c.start_date|date:"d M Y" }} – {{ c.end_date|date:"d M Y" }} · {{ c.product_line|default:"All product lines" }} · Owner {{ c.owner|default:"–" }}{% if c.code %} · {{ c.code }}{% endif %}</div></div>
+{% if can_edit %}<div class="ms-auto d-flex gap-2"><form method="post" action="/crm/campaigns/{{ c.pk }}/build/">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-people me-1"></i>Build target list from segments</button></form><a href="/crm/campaigns/{{ c.pk }}/edit/" class="btn btn-sm btn-outline-secondary">Edit</a></div>{% endif %}</div>
+{% if c.description %}<p class="small">{{ c.description|linebreaksbr }}</p>{% endif %}
+<div class="crm-sub mb-3">Segments: {{ c.segments.all|join:", "|default:"none" }} · Products: {{ c.products.all|join:", "|default:"–" }} · Species: {{ c.species.all|join:", "|default:"all" }} · Regions: {{ c.regions.all|join:", "|default:"all" }}</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-2"><div class="card kpi"><div class="card-body"><div><div class="kpi-label">Targets</div><div class="kpi-value">{{ r.targets }}</div></div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kpi"><div class="card-body"><div><div class="kpi-label">Reached</div><div class="kpi-value">{{ r.reach_pct }}%</div></div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kpi"><div class="card-body"><div><div class="kpi-label">Activities done</div><div class="kpi-value">{{ r.activities_done }}/{{ r.activities }}</div></div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kpi"><div class="card-body"><div><div class="kpi-label">Opportunities</div><div class="kpi-value">{{ r.open }} open · {{ r.won }} won</div></div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kpi"><div class="card-body"><div><div class="kpi-label">Won revenue</div><div class="kpi-value fs-6">{{ r.won_value|money }}{% if r.target_pct is not None %}<div class="crm-sub">{{ r.target_pct }}% of {{ c.target_revenue|money }}</div>{% endif %}</div></div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kpi"><div class="card-body"><div><div class="kpi-label">Cost per won deal</div><div class="kpi-value fs-6">{% if r.cost_per_win %}{{ r.cost_per_win|money }}{% else %}–{% endif %}</div><div class="crm-sub">Budget {{ c.budget|money }}</div></div></div></div></div>
+</div>
+<div class="d-flex align-items-center gap-2"><div class="section-title">Target list</div>
+<form method="get" class="ms-auto d-flex gap-2"><select name="status" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All statuses</option>{% for k, v in statuses %}<option value="{{ k }}" {% if g.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+<select name="rep" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All reps</option>{% for pk, fn, ln in reps %}<option value="{{ pk }}" {% if g.rep == pk|stringformat:"s" %}selected{% endif %}>{{ fn }} {{ ln }}</option>{% endfor %}</select></form></div>
+<form method="post" action="/crm/campaigns/{{ c.pk }}/targets/">{% csrf_token %}
+<div class="card"><div class="table-responsive" style="max-height:480px"><table class="table table-sm table-hover mb-0 align-middle"><thead><tr>{% if can_work %}<th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('[name=ids]').forEach(x=>x.checked=this.checked)"></th>{% endif %}<th>Account</th><th>Type</th><th>Region</th><th>Rep</th><th>Status</th><th>Opportunity</th></tr></thead><tbody>
+{% for t in targets %}<tr>{% if can_work %}<td><input type="checkbox" class="form-check-input" name="ids" value="{{ t.pk }}"></td>{% endif %}<td><a href="/crm/accounts/{{ t.partner_id }}/">{{ t.partner.name }}</a></td><td class="small">{{ t.partner.partner_type|default:"" }}</td><td class="small">{{ t.partner.region|default:"" }}</td><td class="small">{{ t.user|default:"–" }}</td>
+<td><span class="badge {% if t.status == 'converted' %}text-bg-success{% elif t.status == 'declined' %}text-bg-danger{% elif t.status == 'interested' %}text-bg-primary{% elif t.status == 'contacted' %}text-bg-info{% else %}text-bg-light{% endif %}">{{ t.get_status_display }}</span></td>
+<td class="small">{% if t.lead %}<a href="/crm/leads/{{ t.lead_id }}/">{{ t.lead.number }}</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No targets yet. Add segments to the campaign, then build the target list.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if can_work and targets %}<div class="row g-2 mt-2 align-items-end">
+  <div class="col-md-3"><label class="form-label small">With the ticked accounts</label>{{ action_form.action }}</div>
+  <div class="col-md-3"><label class="form-label small">Activity type</label>{{ action_form.activity_type }}</div>
+  <div class="col-md-2"><label class="form-label small">Due date</label>{{ action_form.due_date }}</div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Apply</button></div></div>{% endif %}
+</form>
+<div class="row g-3 mt-1">
+<div class="col-lg-6"><div class="section-title">Opportunities</div><div class="card"><div class="list-group list-group-flush">{% for x in leads %}<a class="list-group-item list-group-item-action d-flex" href="/crm/leads/{{ x.pk }}/"><span>{{ x.number }} {{ x.display_company }}<div class="crm-sub">{{ x.stage|default:"" }} · {{ x.user|default:"" }}</div></span><span class="ms-auto text-end small">{{ x.expected_revenue|money }}<div>{% if x.status != 'open' %}<span class="badge {% if x.status == 'won' %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ x.status }}</span>{% endif %}</div></span></a>{% empty %}<div class="list-group-item text-muted small">None yet.</div>{% endfor %}</div></div></div>
+<div class="col-lg-6"><div class="section-title">Activities</div><div class="card"><div class="list-group list-group-flush">{% for a in activities %}{% include "crm/_activity_row.html" with show_target=True %}{% empty %}<div class="list-group-item text-muted small">None yet.</div>{% endfor %}</div></div></div>
+</div>
+{% endblock %}

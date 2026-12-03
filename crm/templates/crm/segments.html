@@ -1,0 +1,11 @@
+{% extends "crm/_base.html" %}
+{% block title %}Segments{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-2"><h1 class="h4 mb-0">Segments</h1><a href="/crm/segments/new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New segment</a></div>
+<p class="text-muted small">Saved selections of accounts (business type, species, region, herd size, status, tier, rep). Campaigns build their target lists from segments.</p>
+<div class="card"><table class="table table-hover mb-0"><thead><tr><th>Segment</th><th>Criteria</th><th class="text-end">Accounts</th></tr></thead><tbody>
+{% for s, n in items %}<tr><td><a href="/crm/segments/{{ s.pk }}/">{{ s.name }}</a><div class="crm-sub">{{ s.description }}</div></td>
+<td class="small">{{ s.account_types.all|join:", " }} {{ s.species.all|join:", " }} {{ s.regions.all|join:", " }}{% if s.min_herd_size %} · herd ≥ {{ s.min_herd_size }}{% endif %}{% if s.statuses %} · {{ s.statuses }}{% endif %}{% if s.cold_chain_only %} · cold chain{% endif %}</td><td class="text-end">{{ n }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-center text-muted py-4">No segments yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

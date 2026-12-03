@@ -1,0 +1,7 @@
+{% load core_tags %}<div class="table-responsive"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Who</th><th>Won revenue</th><th style="width:22%"></th><th>Won deals</th><th>Visits</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{% if r.t.user %}{{ r.t.user }}{% else %}<strong>{{ r.t.team }}</strong> (team){% endif %}</td>
+<td>{{ r.a.revenue|money }} / {{ r.t.revenue|money }}</td>
+<td>{% if r.revenue_pct is not None %}<div class="progress progress-thin"><div class="progress-bar {% if r.revenue_pct >= 100 %}bg-success{% endif %}" style="width: {% if r.revenue_pct > 100 %}100{% else %}{{ r.revenue_pct }}{% endif %}%"></div></div><span class="small text-muted">{{ r.revenue_pct }}%</span>{% endif %}</td>
+<td>{{ r.a.won_deals }} / {{ r.t.won_deals }}</td><td>{{ r.a.visits }} / {{ r.t.visits }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center py-3">No targets set for {{ month|date:"F Y" }}.</td></tr>{% endfor %}
+</tbody></table></div>

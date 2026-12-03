@@ -1,0 +1,11 @@
+{% extends "crm/_base.html" %}
+{% block title %}Products of interest{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Products of interest: {{ lead }}</h1>
+<p class="text-muted small">Each product is checked against the customer's licences, the product's registration and cold-chain needs (shown on the opportunity).</p>
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+{% include "core/_formset.html" with formset=fs %}
+<div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="set_revenue" id="sr" value="1" {% if not lead.expected_revenue %}checked{% endif %}><label class="form-check-label" for="sr">Set the expected revenue to the total of these lines</label></div>
+<button class="btn btn-primary">Save</button> <a href="/crm/leads/{{ lead.pk }}/" class="btn btn-outline-secondary">Back</a>
+</form></div></div>
+{% endblock %}

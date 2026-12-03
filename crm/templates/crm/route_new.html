@@ -1,0 +1,14 @@
+{% extends "crm/_base.html" %}
+{% block title %}Plan a day of visits{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Plan a day of visits</h1>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width:420px"><select name="region" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All regions</option>{% for r in regions %}<option value="{{ r.pk }}" {% if region.pk == r.pk %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></form>
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><div class="card-body">{% include "core/_fields.html" with col="col-md-4" %}</div></div>
+<div class="section-title">Due for a visit {% if region %}in {{ region }}{% endif %} <span class="badge text-bg-warning">{{ due|length }}</span></div>
+<div class="card mb-3"><div class="list-group list-group-flush">{% for p, last, interval in due %}<label class="list-group-item d-flex gap-2"><input type="checkbox" class="form-check-input" name="accounts" value="{{ p.pk }}"><span><strong>{{ p.name }}</strong> <span class="crm-sub">{{ p.region|default:"" }} {{ p.city }}</span><div class="crm-sub">{% if last %}Last visit {{ last|date:"d M Y" }}{% else %}Never visited{% endif %} · every {{ interval }} days{% if p.latitude is None %} · no map position{% endif %}</div></span></label>{% empty %}<div class="list-group-item text-muted small">No customer is due for a visit.</div>{% endfor %}</div></div>
+<details class="mb-3"><summary class="small">Other customers{% if region %} in {{ region }}{% endif %}</summary><div class="card mt-2"><div class="list-group list-group-flush">{% for p in others %}<label class="list-group-item d-flex gap-2"><input type="checkbox" class="form-check-input" name="accounts" value="{{ p.pk }}"><span>{{ p.name }} <span class="crm-sub">{{ p.region|default:"" }}</span></span></label>{% empty %}<div class="list-group-item text-muted small">None.</div>{% endfor %}</div></div></details>
+<button class="btn btn-primary">Create the route</button> <a href="/crm/routes/" class="btn btn-outline-secondary">Back</a>
+<p class="crm-sub mt-2">Stops are ordered by straight-line distance when the customers have a map position on their contact card; you can reorder them afterwards.</p>
+</form>
+{% endblock %}

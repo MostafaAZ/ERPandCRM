@@ -1,0 +1,20 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}Campaigns{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Campaigns</h1>
+<ul class="nav nav-pills small ms-md-3"><li class="nav-item"><a class="nav-link py-1 {% if not g.status %}active{% endif %}" href="?">All</a></li>{% for k, v in statuses %}<li class="nav-item"><a class="nav-link py-1 {% if g.status == k %}active{% endif %}" href="?status={{ k }}">{{ v }}</a></li>{% endfor %}</ul>
+{% if can_edit %}<a href="/crm/campaigns/new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New campaign</a>{% endif %}</div>
+<div class="row g-3">{% for c, r in rows %}
+<div class="col-lg-6"><div class="card h-100"><div class="card-body">
+  <div class="d-flex"><a href="/crm/campaigns/{{ c.pk }}/" class="h6 mb-1">{{ c.name }}</a><span class="ms-auto badge {% if c.status == 'active' %}text-bg-success{% elif c.status == 'draft' %}text-bg-light{% else %}text-bg-secondary{% endif %}">{{ c.get_status_display }}</span></div>
+  <div class="crm-sub mb-2">{{ c.get_kind_display }} · {{ c.start_date|date:"d M" }} – {{ c.end_date|date:"d M Y" }} · {{ c.product_line|default:"All lines" }} · {{ c.owner|default:"" }}</div>
+  <div class="row small text-center g-2">
+    <div class="col"><div class="kpi-label">Targets</div><div class="fw-semibold">{{ r.targets }}</div></div>
+    <div class="col"><div class="kpi-label">Reached</div><div class="fw-semibold">{{ r.reach_pct }}%</div></div>
+    <div class="col"><div class="kpi-label">Opportunities</div><div class="fw-semibold">{{ r.opportunities }}</div></div>
+    <div class="col"><div class="kpi-label">Won</div><div class="fw-semibold">{{ r.won_value|money }}</div></div>
+    <div class="col"><div class="kpi-label">Of target</div><div class="fw-semibold">{% if r.target_pct is not None %}{{ r.target_pct }}%{% else %}–{% endif %}</div></div>
+  </div>
+</div></div></div>
+{% empty %}<div class="col-12"><div class="card"><div class="empty-state"><i class="bi bi-megaphone"></i>No campaigns yet.</div></div></div>{% endfor %}</div>
+{% endblock %}

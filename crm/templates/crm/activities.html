@@ -1,0 +1,26 @@
+{% extends "crm/_base.html" %}
+{% block title %}Activities{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Activities</h1>
+<ul class="nav nav-pills small ms-md-3"><li class="nav-item"><a class="nav-link py-1 {% if show == 'open' %}active{% endif %}" href="?show=open{% if g.user %}&user={{ g.user }}{% endif %}">All open</a></li>
+<li class="nav-item"><a class="nav-link py-1 {% if show == 'overdue' %}active{% endif %}" href="?show=overdue{% if g.user %}&user={{ g.user }}{% endif %}">Overdue</a></li>
+<li class="nav-item"><a class="nav-link py-1 {% if show == 'today' %}active{% endif %}" href="?show=today{% if g.user %}&user={{ g.user }}{% endif %}">Today</a></li>
+<li class="nav-item"><a class="nav-link py-1 {% if show == 'upcoming' %}active{% endif %}" href="?show=upcoming{% if g.user %}&user={{ g.user }}{% endif %}">Upcoming</a></li>
+<li class="nav-item"><a class="nav-link py-1 {% if show == 'done' %}active{% endif %}" href="?show=done{% if g.user %}&user={{ g.user }}{% endif %}">Done</a></li></ul>
+{% if can_edit %}<a href="/crm/activities/new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New activity</a>{% endif %}</div>
+<form class="row g-2 mb-3 crm-filter" method="get"><input type="hidden" name="show" value="{{ show }}">
+  <div class="col-md-3"><select name="type" class="form-select form-select-sm"><option value="">All types</option>{% for t in types %}<option value="{{ t.pk }}" {% if g.type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  {% if users %}<div class="col-md-3"><select name="user" class="form-select form-select-sm"><option value="">Default</option>{% for u in users %}<option value="{{ u.pk }}" {% if g.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="all" value="1" id="all" {% if g.all == '1' %}checked{% endif %}><label class="form-check-label small" for="all">Everyone's</label></div></div>{% endif %}
+  <div class="col-md-1"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+</form>
+{% if page_obj is not None %}
+<div class="card"><div class="list-group list-group-flush">{% for a in page_obj %}{% include "crm/_activity_row.html" with show_target=True %}{% empty %}<div class="empty-state">Nothing done yet.</div>{% endfor %}</div></div>
+{% include "core/_pager.html" %}
+{% else %}
+{% for key, label, items in groups %}
+<div class="section-title">{{ label }} <span class="badge {% if key == 'overdue' and items %}text-bg-danger{% else %}text-bg-light{% endif %}">{{ items|length }}</span></div>
+<div class="card"><div class="list-group list-group-flush">{% for a in items %}{% include "crm/_activity_row.html" with show_target=True %}{% empty %}<div class="list-group-item text-muted small">Nothing.</div>{% endfor %}</div></div>
+{% endfor %}
+{% endif %}
+{% endblock %}

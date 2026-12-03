@@ -1,0 +1,16 @@
+{% extends "crm/_base.html" %}
+{% block title %}Import leads{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Import leads from a CSV file</h1>
+<p class="text-muted small">Columns (in any order, names are not case-sensitive): {{ columns|join:", " }}. Regions, business types, species and product lines are matched by name or code; several species are separated by “;”. <a href="?template=1">Download a template</a>.</p>
+{% if errors %}<div class="alert alert-danger">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+{% if rows is None or errors %}
+<div class="card"><div class="card-body"><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "core/_fields.html" %}<div class="mt-3"><button class="btn btn-primary">Check the file</button> <a href="/crm/leads/" class="btn btn-outline-secondary">Back</a></div></form></div></div>
+{% else %}
+<div class="alert {% if bad %}alert-warning{% else %}alert-success{% endif %}">{{ ok }} row{{ ok|pluralize }} ready to import{% if bad %}, {{ bad }} with errors (they will be skipped){% endif %}. New leads are scored and assigned by the assignment rules.</div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Line</th><th>Title</th><th>Company</th><th>Contact</th><th>Problems</th></tr></thead><tbody>
+{% for r in rows %}<tr class="{% if r.errors %}table-warning{% endif %}"><td>{{ r.line }}</td><td>{{ r.label }}</td><td>{{ r.data.company_name|default:"" }}</td><td>{{ r.data.contact_name|default:"" }}</td><td class="small text-danger">{{ r.errors|join:"; " }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<form method="post">{% csrf_token %}<button name="confirm" value="1" class="btn btn-primary" {% if not ok %}disabled{% endif %}>Import {{ ok }} row{{ ok|pluralize }}</button> <a href="/crm/leads/import/" class="btn btn-outline-secondary">Choose another file</a></form>
+{% endif %}
+{% endblock %}

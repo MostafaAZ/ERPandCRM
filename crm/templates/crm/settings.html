@@ -1,0 +1,12 @@
+{% extends "crm/_base.html" %}
+{% block title %}CRM settings{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">CRM settings</h1>
+<div class="row g-3">{% for label, url, n, help in items %}
+<div class="col-md-6 col-xl-4"><a class="quick" href="{{ url }}"><strong>{{ label }}{% if n is not None %} <span class="badge text-bg-primary">{{ n }}</span>{% endif %}</strong><span>{{ help }}</span></a></div>
+{% endfor %}</div>
+<div class="section-title">ERP integration points</div>
+<div class="card"><table class="table mb-0 small align-middle"><thead><tr><th>Integration</th><th>ERP service</th><th>Status</th></tr></thead><tbody>
+{% for label, fn, ok in integrations %}<tr><td>{{ label }}</td><td><code>{{ fn }}</code></td><td>{% if ok %}<span class="badge text-bg-success">Connected</span>{% else %}<span class="badge text-bg-secondary">Stub until the ERP is installed</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% load crm_tags %}<div class="list-group-item d-flex gap-2 align-items-start">
+  <i class="bi {{ a.activity_type.icon }} mt-1 {% if a.state == 'overdue' %}text-danger{% elif a.done %}text-success{% else %}text-primary{% endif %}"></i>
+  <div class="flex-grow-1"><a href="/crm/activities/{{ a.pk }}/" class="fw-semibold">{{ a.summary }}</a>
+    <div class="crm-sub"><span class="state-{{ a.state }}">{{ a.due_date|date:"D d M" }}{% if a.due_time %} {{ a.due_time|time:"H:i" }}{% endif %}</span> · {{ a.activity_type }} · {{ a.user }}{% if show_target %}{% if a.partner %} · <a href="/crm/accounts/{{ a.partner_id }}/">{{ a.partner.name }}</a>{% endif %}{% if a.lead %} · <a href="/crm/leads/{{ a.lead_id }}/">{{ a.lead.number }}</a>{% endif %}{% endif %}
+    {% if a.is_offer %} · <span class="badge {% if a.offer_outcome == 'accepted' %}text-bg-success{% elif a.offer_outcome == 'declined' %}text-bg-danger{% else %}text-bg-warning{% endif %}">Offer{% if a.lot_ref %} lot {{ a.lot_ref }}{% endif %}{% if a.offer_outcome %}: {{ a.get_offer_outcome_display }}{% endif %}</span>{% endif %}</div>
+    {% if a.done and a.outcome %}<div class="small mt-1">{{ a.outcome|linebreaksbr|truncatewords:40 }}</div>{% endif %}
+  </div>
+  {% if a|can_close:user %}<a href="/crm/activities/{{ a.pk }}/done/?next={{ request.path|urlencode }}" class="btn btn-sm btn-outline-success" title="Mark as done"><i class="bi bi-check2"></i></a>{% endif %}
+</div>

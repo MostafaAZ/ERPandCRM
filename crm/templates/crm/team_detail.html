@@ -1,0 +1,20 @@
+{% extends "crm/_base.html" %}{% load core_tags %}
+{% block title %}{{ team }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-3"><div><h1 class="h4 mb-1">{{ team.name }}</h1>
+<div class="crm-sub">{{ team.product_line|default:"All product lines" }} · Territory: {% for r in team.regions.all %}{{ r }}{% if not forloop.last %}, {% endif %}{% empty %}all regions{% endfor %} · Leader: {{ team.leader|default:"–" }} · {% if team.uses_leads %}Starts with leads{% else %}Starts with opportunities{% endif %}</div></div>
+<div class="ms-auto d-flex gap-2"><a href="/crm/pipeline/?team={{ team.pk }}" class="btn btn-sm btn-outline-primary">Pipeline</a>{% if can_edit %}<a href="/crm/teams/{{ team.pk }}/edit/" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</div></div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card h-100"><div class="card-header d-flex">Members{% if can_edit %}<a href="/crm/teams/{{ team.pk }}/members/new/" class="btn btn-sm btn-outline-primary ms-auto">Add member</a>{% endif %}</div>
+<table class="table table-sm mb-0 align-middle"><thead><tr><th>Rep</th><th>Territory</th><th>Open</th><th>Auto-assign</th></tr></thead><tbody>
+{% for row in members %}{% with m=row.m %}<tr class="{% if not m.is_active %}text-muted{% endif %}"><td>{% if can_edit %}<a href="/crm/teams/{{ team.pk }}/members/{{ m.pk }}/">{{ m.user }}</a>{% else %}{{ m.user }}{% endif %}</td>
+<td class="small">{% for r in m.regions.all %}{{ r }}{% if not forloop.last %}, {% endif %}{% empty %}Team territory{% endfor %}</td>
+<td>{{ row.open }}{% if m.max_open %} / {{ m.max_open }}{% endif %}</td><td>{% if m.auto_assign %}<i class="bi bi-check-lg text-success"></i>{% else %}–{% endif %}</td></tr>{% endwith %}
+{% empty %}<tr><td colspan="4" class="text-muted text-center py-3">No members.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="col-lg-5"><div class="card h-100"><div class="card-header d-flex">Pipeline stages{% if own_stages %}<span class="badge text-bg-primary ms-2">Own</span>{% else %}<span class="badge text-bg-light ms-2">Shared</span>{% endif %}
+{% if can_edit and not own_stages %}<form method="post" action="/crm/teams/{{ team.pk }}/copy-stages/" class="ms-auto">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Give it its own stages</button></form>{% endif %}</div>
+<ol class="list-group list-group-flush list-group-numbered">{% for s in stages %}<li class="list-group-item d-flex"><span class="ms-1">{{ s.name }}{% if s.is_won %} <span class="badge text-bg-success">Won</span>{% endif %}</span><span class="ms-auto small text-muted">{{ s.probability }}%</span></li>{% endfor %}</ol></div></div>
+</div>
+<div class="section-title">Targets for {{ month|date:"F Y" }}</div>
+<div class="card">{% include "crm/_targets.html" %}</div>
+{% endblock %}

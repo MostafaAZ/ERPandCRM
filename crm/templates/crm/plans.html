@@ -1,0 +1,12 @@
+{% extends "crm/_base.html" %}
+{% block title %}Activity plans{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-2"><h1 class="h4 mb-0">Activity plans</h1>
+<a href="/crm/settings/" class="btn btn-sm btn-outline-secondary ms-auto">CRM settings</a>
+<a href="/crm/settings/plans/new/" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New</a></div>
+<p class="text-muted small">A plan creates a series of activities on a lead or an account in one click, each due a number of days after the start.</p>
+<div class="card"><table class="table table-hover mb-0"><thead><tr><th>Plan</th><th>For</th><th>Steps</th><th>Active</th></tr></thead><tbody>
+{% for p in items %}<tr><td><a href="/crm/settings/plans/{{ p.pk }}/">{{ p.name }}</a><div class="crm-sub">{{ p.description }}</div></td><td>{{ p.get_applies_to_display }}</td><td>{{ p.n }}</td><td>{% if p.is_active %}<i class="bi bi-check-lg text-success"></i>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No plans yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
