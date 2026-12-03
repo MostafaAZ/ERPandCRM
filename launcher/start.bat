@@ -16,8 +16,13 @@ netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul 2>nul && (
     exit /b 0
 )
 
+rem Prefer a Python that every requirement has ready-made packages for, so
+rem nothing has to be compiled. The newest Python may not have them yet.
 set "PY="
-where py >nul 2>nul && set "PY=py -3"
+where py >nul 2>nul && (
+    for %%V in (3.13 3.12 3.11) do if not defined PY py -%%V -c "pass" >nul 2>nul && set "PY=py -%%V"
+    if not defined PY set "PY=py -3"
+)
 if not defined PY where python >nul 2>nul && set "PY=python"
 if not defined PY goto :nopython
 %PY% -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" || goto :oldpython
@@ -38,11 +43,10 @@ if exist ".setup.lock" (
 )
 echo %APPNAME%> ".setup.lock"
 
-if exist ".venv\Scripts\python.exe" (
-    ".venv\Scripts\python.exe" -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" || (
-        echo Removing a virtual environment made with an older Python...
-        rmdir /s /q .venv
-    )
+rem A setup that never finished (no stamp) starts again from scratch.
+if exist ".venv" if not exist ".venv\requirements.installed" (
+    echo Removing an unfinished setup...
+    rmdir /s /q .venv
 )
 if not exist ".venv\Scripts\python.exe" (
     echo Creating the virtual environment...
@@ -50,8 +54,12 @@ if not exist ".venv\Scripts\python.exe" (
 )
 set "VPY=.venv\Scripts\python.exe"
 
-echo Installing requirements (the first run takes a few minutes)...
-"%VPY%" -m pip install -q -r requirements.txt || goto :fail
+rem Install only when requirements.txt changed since the last install.
+fc /b requirements.txt ".venv\requirements.installed" >nul 2>nul || (
+    echo Installing requirements (first run only, about 1-3 minutes^)...
+    "%VPY%" -m pip install --disable-pip-version-check --only-binary=:all: -r requirements.txt || goto :pipfail
+    copy /y requirements.txt ".venv\requirements.installed" >nul
+)
 
 set "NEWDB="
 if not exist "db.sqlite3" set "NEWDB=1"
@@ -79,6 +87,16 @@ echo This computer's Python is older than 3.11.
 :nopython
 echo Python 3.11 or newer is required. Install it from https://www.python.org/downloads/
 echo (tick "Add python.exe to PATH" during installation), then run this file again.
+pause
+exit /b 1
+
+:pipfail
+del ".setup.lock" >nul 2>nul
+echo.
+echo Installing the requirements failed. Scroll up to see the error.
+echo If it says no matching distribution was found, your Python is too new
+echo for some packages: install Python 3.13 from https://www.python.org/downloads/
+echo and run this file again.
 pause
 exit /b 1
 
