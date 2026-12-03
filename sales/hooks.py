@@ -97,7 +97,9 @@ def sales_reminders(company):
             state=SaleOrder.SENT, validity_date__lt=today,
             validity_date__gte=today - timedelta(days=30)).select_related("customer")[:20]:
         out.append(ReminderSpec(
-            key=f"so-expired-{so.pk}", kind="sales", roles=["sales", "sales_manager"],
+            key=f"so-expired-{so.pk}", kind="sales",
+            roles=["sales_manager"] if so.salesperson_id else ["sales", "sales_manager"],
+            users=[so.salesperson_id] if so.salesperson_id else [],
             title=f"Quotation {so} for {so.customer} expired on {so.validity_date:%d %b %Y}",
             explain="The customer has not confirmed and the quoted prices are no longer valid.",
             impact="An open quotation that nobody follows up is usually a lost sale.",

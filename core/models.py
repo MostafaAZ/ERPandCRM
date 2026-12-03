@@ -468,6 +468,8 @@ class Reminder(models.Model):
     key = models.CharField(max_length=160)
     kind = models.SlugField(max_length=40)
     roles = models.JSONField(default=list)
+    users = models.JSONField(default=list, blank=True,
+                             help_text="Ids of individual users who also see it")
     title = models.CharField(max_length=200)
     explain = models.TextField(help_text="What the data shows")
     impact = models.TextField(help_text="Impact on the company and its KPIs")
@@ -492,4 +494,6 @@ class Reminder(models.Model):
         return self.title
 
     def visible_to(self, user):
-        return user.is_superuser or user.has_role(*self.roles)
+        """Holders of ``roles``, the individual ``users``, and superusers."""
+        return user.is_superuser or user.pk in (self.users or []) or \
+            user.has_role(*self.roles)

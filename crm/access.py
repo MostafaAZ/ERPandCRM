@@ -48,7 +48,9 @@ def visible_activities(request):
 
     qs = Activity.objects.for_company(request.company)
     if not sees_all(request.user):
-        qs = qs.filter(user=request.user)
+        # Own activities, and teammates' activities on leads the user can see.
+        qs = qs.filter(Q(user=request.user) |
+                       Q(lead__in=visible_leads(request).values("pk"))).distinct()
     return qs
 
 

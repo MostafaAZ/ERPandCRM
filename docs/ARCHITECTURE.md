@@ -117,7 +117,7 @@ In `hooks.py`:
 | `register_nav(key, title, icon, order, items=[NavItem(label, url_name, roles, badge, order)])` | Menu section; the same `key` from two apps merges into one section |
 | `@register_search` `fn(request, q) -> [SearchResult]` | Results in the top-bar search |
 | `@register_tasks` `fn(request) -> [Task]` | "Your tasks" lines on the dashboard |
-| `@register_reminders` `fn(company) -> [ReminderSpec]` | Data-based reminders |
+| `@register_reminders` `fn(company) -> [ReminderSpec]` | Data-based reminders, seen by holders of `roles` and by the user ids in `users` (for one person's work, e.g. their own offer or quotation) |
 | `@register_daily_job` `fn(company)` | Runs in `manage.py run_daily_jobs` |
 | `register_seed(fn, order)` `fn(company, stdout)` | Demo data in `manage.py seed_demo` |
 

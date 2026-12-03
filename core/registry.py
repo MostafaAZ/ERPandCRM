@@ -130,6 +130,7 @@ class ReminderSpec:
     url: str = ""
     action_label: str = ""
     priority: str = "medium"
+    users: list = field(default_factory=list)  # user ids who also see it
 
 
 SEARCH: list[Callable] = []

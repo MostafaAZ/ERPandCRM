@@ -4,7 +4,10 @@ The CRM branch may not edit `config/` (beyond its own lines), `core/`,
 `contacts/` or `products/`. These are the changes it would like. Each one says
 how the CRM works around it today.
 
-## 1. Reminders for a specific user
+## 1. Reminders for a specific user (done at the merge)
+
+**Done:** `ReminderSpec(users=[user_id, ...])` and `Reminder.users`. Offer
+follow-ups now go to the rep who made the offer plus `sales_manager`.
 
 `core.Reminder.visible_to` is role-based, so a reminder such as "Mona has 4
 overdue activities" is visible to every holder of the `sales` role.

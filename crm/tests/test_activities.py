@@ -6,7 +6,7 @@ from django.utils import timezone
 from contacts.models import Partner
 from core import reminders
 from core.models import Notification, Reminder
-from crm import hooks, services
+from crm import hooks, integrations, services
 from crm.models import (AccountProfile, Activity, ActivityPlan, ActivityPlanStep, Lead,
                         VisitRoute)
 from crm.services import CrmError
@@ -125,21 +125,61 @@ class ReminderTests(CrmTestCase):
         services.schedule(self.company, self.rep1, self.call, lead=o)
         self.assertNotIn("crm-stale-opportunities", self.keys())
 
-    def test_lapsed_customer_from_won_history(self):
+    def _sales_order(self, days_ago):
+        """A confirmed ERP sales order for the farm, ``days_ago`` days old."""
+        from inventory.models import Warehouse
+        from inventory.services import create_warehouse
+        from sales.models import SaleOrder
+        from sales.services import create_order
+
+        if not Warehouse.objects.for_company(self.company).exists():
+            create_warehouse(self.company, "Main", "MAIN")
+        so = create_order(self.company, self.farm,
+                          [{"product": self.vaccine, "quantity": Decimal("1"),
+                            "price_unit": Decimal("1000")}],
+                          date_order=timezone.localdate() - timedelta(days=days_ago))
+        SaleOrder.objects.filter(pk=so.pk).update(state=SaleOrder.SALE)
+        return so
+
+    def test_lapsed_customer_from_erp_sales(self):
+        """After the merge, purchase history comes from ERP sales orders."""
+        self.farm.is_customer = True
+        self.farm.save(update_fields=["is_customer"])
         for days in (300, 250, 200, 150):
-            o = self.lead(kind=Lead.OPPORTUNITY, team=self.vm_team, partner=self.farm,
-                          expected_revenue=Decimal("1000"))
-            Lead.objects.filter(pk=o.pk).update(won_at=self.days_ago(days),
-                                                stage=self.stages[2])
+            self._sales_order(days)
+        self.assertEqual(integrations.customer_sales_summary(self.company,
+                                                             self.farm)["source"], "erp")
         self.assertIn("crm-lapsed-customers", self.keys())
         services.ensure_profile(self.farm)
         hooks.crm_daily(self.company)
         self.assertEqual(AccountProfile.objects.get(partner=self.farm).status, "lapsed")
+        # Fewer orders in the last 12 months alone does not make it active.
+        from sales.models import SaleOrder
+        SaleOrder.objects.filter(customer=self.farm, date_order__lt=timezone.localdate()
+                                 - timedelta(days=260)).delete()
+        hooks.crm_daily(self.company)
+        self.assertEqual(AccountProfile.objects.get(partner=self.farm).status, "lapsed")
         # A new order clears it.
-        o = self.lead(kind=Lead.OPPORTUNITY, team=self.vm_team, partner=self.farm)
-        services.mark_won(o, self.manager)
+        self._sales_order(0)
         self.assertNotIn("crm-lapsed-customers", self.keys())
+        hooks.crm_daily(self.company)
         self.assertEqual(AccountProfile.objects.get(partner=self.farm).status, "active")
+
+    def test_lapsed_customer_from_won_history_without_erp(self):
+        """The stand-in from won opportunities still works when the ERP sales
+        app is not installed."""
+        from unittest import mock
+
+        with mock.patch.object(integrations, "_service", return_value=None):
+            for days in (300, 250, 200, 150):
+                o = self.lead(kind=Lead.OPPORTUNITY, team=self.vm_team, partner=self.farm,
+                              expected_revenue=Decimal("1000"))
+                Lead.objects.filter(pk=o.pk).update(won_at=self.days_ago(days),
+                                                    stage=self.stages[2])
+            self.assertIn("crm-lapsed-customers", self.keys())
+            o = self.lead(kind=Lead.OPPORTUNITY, team=self.vm_team, partner=self.farm)
+            services.mark_won(o, self.manager)
+            self.assertNotIn("crm-lapsed-customers", self.keys())
 
 
 class DoneButtonTests(CrmTestCase):

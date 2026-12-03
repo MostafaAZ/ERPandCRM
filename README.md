@@ -14,10 +14,12 @@ What makes it specific to animal health:
   and trading licences verified by Regulatory Affairs.
 - A sale is checked against all of these (`Product.sale_blockers`).
 
-**Status:** the foundation (users and roles, companies, reference data,
-contacts, products, reminders, audit trail) is on `main`. The ERP (inventory,
-purchase, sales, accounting) and the CRM are being built on separate branches.
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+**Status:** phase 1 is merged on `main`: the foundation (users and roles,
+companies, reference data, contacts, products), the ERP (inventory, purchase
+and planning, sales, accounting, reporting) and the CRM (leads and pipeline,
+activities and visit routes, teams, campaigns, reports). See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/erp/`](docs/erp/) and
+[`docs/crm/`](docs/crm/).
 
 ## Run it
 

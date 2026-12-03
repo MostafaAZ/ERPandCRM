@@ -130,7 +130,8 @@ def offer_followup_reminders(company):
         left = (a.lot_expiry - today).days if a.lot_expiry else None
         lot = f"lot {a.lot_ref}" if a.lot_ref else "the lot"
         out.append(ReminderSpec(
-            key=f"crm-offer-{a.pk}", kind="crm-follow-up", roles=["sales", "sales_manager"],
+            key=f"crm-offer-{a.pk}", kind="crm-follow-up", roles=["sales_manager"],
+            users=[a.user_id],
             title=f"Follow up {a.account} on the {a.product.name if a.product else ''} offer",
             explain=f"{a.user} offered {a.account} "
                     f"{f'{a.offered_qty:g} of ' if a.offered_qty else ''}"
@@ -290,6 +291,18 @@ def crm_daily(company):
     AccountProfile.objects.filter(company=company, partner_id__in=lapsed_ids,
                                   status=AccountProfile.ACTIVE).update(
         status=AccountProfile.LAPSED)
+    # A lapsed customer that has bought again (e.g. an ERP sales order) is
+    # active again.
+    from .integrations import customer_sales_summary
+
+    days = rule_int("crm_lapsed_customer_days", company)
+    for profile in AccountProfile.objects.filter(company=company,
+                                                 status=AccountProfile.LAPSED).exclude(
+            partner_id__in=lapsed_ids).select_related("partner"):
+        last = customer_sales_summary(company, profile.partner).get("last_order_date")
+        if last is not None and (today - last).days < days:
+            profile.status = AccountProfile.ACTIVE
+            profile.save(update_fields=["status"])
 
 
 def _seed(company, stdout):

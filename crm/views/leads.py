@@ -188,7 +188,9 @@ def lead_detail(request, pk):
         "lead": lead, "products": lead.products.select_related("product", "product__uom"),
         "planned": [a for a in acts if not a.done], "done": [a for a in acts if a.done],
         "stages": Stage.for_team(lead.team, request.company),
-        "duplicates": services.find_duplicates(lead) if lead.status == "open" else [],
+        "duplicates": [d for d in services.find_duplicates(lead)
+                       if visible_leads(request).filter(pk=d.pk).exists()]
+        if lead.status == "open" else [],
         "grade": services.grade(lead.score, request.company), "hot": hot, "warm": warm,
         "can_edit": can_edit_lead(request.user, lead),
         "reasons": ReasonCode.objects.filter(kind="lost-reason", is_active=True),

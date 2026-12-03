@@ -190,6 +190,27 @@ class ReminderTests(FoundationTestCase):
         self.assertEqual(r.status, Reminder.OPEN)
 
 
+class UserReminderTests(FoundationTestCase):
+    def test_reminder_for_one_user(self):
+        rep = self.users["sales"]
+        other = make_user(self.company, "sales", email="other-rep@x.test")
+
+        def gen(company):
+            return [ReminderSpec(key="mine", kind="test", roles=["sales_manager"],
+                                 users=[rep.pk], title="Only mine", explain="e", impact="i",
+                                 recommendation="r", basis="b")]
+        registry.REMINDERS.append(gen)
+        try:
+            reminders.generate(self.company)
+        finally:
+            registry.REMINDERS.remove(gen)
+        self.assertEqual(len(reminders.for_user(rep, self.company)), 1)
+        self.assertEqual(len(reminders.for_user(self.users["sales_manager"], self.company)), 1)
+        self.assertEqual(reminders.for_user(other, self.company), [])
+        self.assertTrue(rep.notifications.filter(message__contains="Only mine").exists())
+        self.assertFalse(other.notifications.exists())
+
+
 class SeedTests(TestCase):
     def test_seed_demo_runs_twice(self):
         from django.core.management import call_command

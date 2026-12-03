@@ -8,7 +8,7 @@ from core.services import audit
 
 from .. import forms as f
 from .. import services
-from ..access import CAMPAIGN_ROLES, EDIT_ROLES, VIEW_ROLES
+from ..access import CAMPAIGN_ROLES, EDIT_ROLES, VIEW_ROLES, visible_activities, visible_leads
 from ..models import ActivityType, Campaign, CampaignTarget, Segment
 from .common import save_audited
 
@@ -83,7 +83,6 @@ def campaign_detail(request, pk):
         targets = targets.filter(status=request.GET["status"])
     if request.GET.get("rep"):
         targets = targets.filter(user_id=request.GET["rep"])
-    from ..models import Lead
     can_edit = request.user.has_role(*CAMPAIGN_ROLES)
     can_work = request.user.has_role(*EDIT_ROLES)
     action_form = f.TargetActionForm(company=request.company)
@@ -92,9 +91,12 @@ def campaign_detail(request, pk):
     return render(request, "crm/campaign_detail.html", {
         "c": c, "r": services.campaign_results(c), "targets": targets, "g": request.GET,
         "statuses": CampaignTarget.STATUSES, "action_form": action_form,
-        "leads": Lead.objects.filter(campaign=c).select_related("stage", "user", "partner")[:100],
-        "activities": c.activities.select_related("activity_type", "user", "partner")
-        .order_by("done", "due_date")[:100],
+        "leads": visible_leads(request).filter(campaign=c).select_related(
+            "stage", "user", "partner")[:100],
+        "visible_lead_ids": set(visible_leads(request).filter(campaign=c)
+                                .values_list("pk", flat=True)),
+        "activities": visible_activities(request).filter(campaign=c).select_related(
+            "activity_type", "user", "partner").order_by("done", "due_date")[:100],
         "reps": c.targets.exclude(user=None).values_list("user_id", "user__first_name",
                                                           "user__last_name").distinct(),
         "can_edit": can_edit, "can_work": can_work})

@@ -8,8 +8,9 @@ whose condition has cleared.
 """
 from django.utils import timezone
 
-from .models import Reminder
+from .models import Reminder, User
 from .registry import REMINDERS
+from .services import notify as notify_users
 from .services import notify_roles
 
 
@@ -23,7 +24,8 @@ def generate(company, notify=True):
     existing = {r.key: r for r in Reminder.objects.filter(company=company)}
     opened = 0
     for key, s in specs.items():
-        fields = dict(kind=s.kind, roles=list(s.roles), title=s.title, explain=s.explain,
+        fields = dict(kind=s.kind, roles=list(s.roles), users=list(s.users or []),
+                      title=s.title, explain=s.explain,
                       impact=s.impact, recommendation=s.recommendation, basis=s.basis,
                       url=s.url, action_label=s.action_label, priority=s.priority,
                       updated_at=now)
@@ -32,8 +34,13 @@ def generate(company, notify=True):
             Reminder.objects.create(company=company, key=key, **fields)
             opened += 1
             if notify:
-                notify_roles(s.roles, f"Reminder: {s.title}", "/reminders/", email=False,
-                             company=company)
+                if s.roles:
+                    notify_roles(s.roles, f"Reminder: {s.title}", "/reminders/", email=False,
+                                 company=company)
+                users = User.objects.filter(pk__in=s.users or [], is_active=True)
+                if users:
+                    notify_users([u for u in users if not u.has_role(*s.roles)],
+                                 f"Reminder: {s.title}", "/reminders/", email=False)
             continue
         if r.status == Reminder.RESOLVED or (
                 r.status == Reminder.SNOOZED and r.snoozed_until and r.snoozed_until <= today):
