@@ -326,6 +326,8 @@ class StockMove(models.Model):
     price_unit = models.DecimalField(
         max_digits=18, decimal_places=6, null=True, blank=True,
         help_text="Unit cost in the company currency for incoming stock (e.g. purchase price)")
+    purchase_line = models.ForeignKey("purchase.PurchaseLine", null=True, blank=True,
+                                      on_delete=models.SET_NULL, related_name="moves")
     restrict_lot = models.ForeignKey(Lot, null=True, blank=True, on_delete=models.PROTECT,
                                      related_name="+", help_text="Move only this lot")
     origin_move = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL,

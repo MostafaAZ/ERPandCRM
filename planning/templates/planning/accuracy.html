@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Forecast accuracy{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Forecast accuracy</h1>
+<form class="ms-auto d-flex gap-2"><select name="months" class="form-select form-select-sm" onchange="this.form.submit()">{% for m in month_options %}<option value="{{ m }}"{% if m == months %} selected{% endif %}>Last {{ m }} months</option>{% endfor %}</select></form>
+<a class="btn btn-sm btn-outline-secondary" href="?export=xlsx">Excel</a></div>
+<p class="text-muted small">The latest forecast made for each month, compared with what was then sold.{% if overall is not None %} Overall error: <strong>{{ overall }}%</strong> ({{ tf|floatformat:0 }} forecast, {{ ta|floatformat:0 }} sold).{% endif %}</p>
+<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Product</th><th class="text-end">Forecast</th><th class="text-end">Sold</th><th class="text-end">Error</th></tr></thead><tbody>
+{% for p, f, a, e in rows %}<tr><td>{{ p.name }}</td><td class="text-end">{{ f|qty }}</td><td class="text-end">{{ a|qty }}</td><td class="text-end">{% if e is not None %}{{ e }}%{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No complete months with a forecast yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

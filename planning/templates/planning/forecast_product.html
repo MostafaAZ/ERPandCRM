@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ fp.product.name }} – {{ fc }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{{ fp.product.name }}{% if fp.region %} · {{ fp.region }}{% endif %}</h1><span class="badge text-bg-secondary">{{ fp.get_method_display }}</span><a class="ms-auto small" href="{{ fc.get_absolute_url }}">Back to {{ fc }}</a></div>
+{% if fp.insufficient_history %}<div class="alert alert-warning py-2 small">Only {{ fp.history_months }} month(s) of history: the forecast needs a manual estimate.</div>{% elif fp.low_confidence %}<div class="alert alert-warning py-2 small">Back-tested error is {{ fp.mape|floatformat:1 }}%: treat this forecast with care.</div>{% endif %}
+<div class="card mb-3"><div class="card-body"><canvas id="chart" height="90"></canvas></div></div>
+<div class="row g-3">
+<div class="col-md-6"><div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Month</th><th class="text-end">Forecast</th></tr></thead><tbody>{% for ln in lines %}<tr><td>{{ ln.period|date:"M Y" }}</td><td class="text-end">{{ ln.quantity|qty }}</td></tr>{% endfor %}<tr class="fw-semibold"><td>Total</td><td class="text-end">{{ fp.total|qty }}</td></tr></tbody></table></div></div>
+{% if can_edit %}<div class="col-md-6"><form method="post" class="card"><div class="card-body">{% csrf_token %}<h2 class="h6">Manual estimate</h2>
+{% if fp.manual_reason %}<p class="small text-muted">Current reason: {{ fp.manual_reason }}</p>{% endif %}
+<label class="form-label small">Quantity per month</label><input name="quantity" type="number" step="any" min="0" class="form-control form-control-sm mb-2" required>
+<label class="form-label small">Reason</label><input name="reason" class="form-control form-control-sm mb-2" required maxlength="255">
+<button class="btn btn-sm btn-primary">Save estimate</button></div></form></div>{% endif %}
+</div>
+<script src="/static/vendor/chartjs/chart.umd.js"></script>
+<script>
+(function(){ if (typeof Chart === "undefined") return; const d = {{ chart|safe }};
+new Chart(document.getElementById("chart"), {type: "line", data: {labels: d.labels, datasets: [
+ {label: "Sold", data: d.actual, borderColor: "#2f6f9f", backgroundColor: "#2f6f9f", spanGaps: false},
+ {label: "Forecast", data: d.forecast, borderColor: "#d9822b", backgroundColor: "#d9822b", borderDash: [6, 4]}]},
+ options: {plugins: {legend: {position: "bottom"}}, scales: {y: {beginAtZero: true}}}});})();
+</script>
+{% endblock %}

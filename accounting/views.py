@@ -15,6 +15,7 @@ from core.tables import Col, Filter, table_view
 from . import forms as F_
 from . import roles as R
 from . import services as S
+from .signals import invoice_changed
 from .models import (Account, Invoice, Journal, JournalEntry, JournalItem, Payment,
                      PaymentTerm, Tax)
 
@@ -124,6 +125,7 @@ def invoice_edit(request, kind=None, pk=None):
             obj.journal = S.default_journal(request.company, kind)
         obj.save()
         _save_lines(request, obj, lines)
+        invoice_changed.send(sender=Invoice, invoice=obj)
         audit(request.user, "update" if inv else "create", f"Saved draft {obj}",
               f"INV-{obj.pk}", request=request)
         return redirect(obj.get_absolute_url())

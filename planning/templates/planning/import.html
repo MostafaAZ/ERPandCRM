@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ imp }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{{ imp.file_name }}</h1><span class="badge text-bg-secondary">{{ imp.get_state_display }}</span></div>
+<div class="row g-3 mb-3">
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Rows</div><div class="h5 mb-0">{{ imp.rows_total }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Accepted</div><div class="h5 mb-0 text-success">{{ imp.rows_accepted }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Region spelling corrected</div><div class="h5 mb-0 text-info">{{ imp.rows_corrected }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Rejected</div><div class="h5 mb-0 text-danger">{{ imp.rows_rejected }}</div></div></div></div>
+</div>
+{% if imp.state == "preview" %}
+<form method="post" class="card mb-3"><div class="card-body">{% csrf_token %}
+{% if unknown %}<h2 class="h6">Unrecognised regions</h2><p class="small text-muted">Choose the region each spelling means. It is remembered for the next import.</p>
+<div class="row g-2 mb-3">{% for i, raw in unknown %}<div class="col-md-6 d-flex align-items-center gap-2"><span class="small text-nowrap">“{{ raw }}”</span><select name="region_{{ i }}" class="form-select form-select-sm"><option value="">— choose —</option>{% for r in regions %}<option value="{{ r.pk }}">{{ r.name }}</option>{% endfor %}</select></div>{% endfor %}</div>{% endif %}
+<div class="d-flex gap-2"><button name="action" value="confirm" class="btn btn-primary">Import {{ imp.rows_accepted }} rows</button><button name="action" value="cancel" class="btn btn-outline-danger">Cancel</button></div>
+</div></form>
+{% if preview %}<h2 class="h6">First rows</h2><div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Row</th><th>Month</th><th>Product</th><th>Region</th><th>Customer</th><th class="text-end">Quantity</th><th class="text-end">Total</th></tr></thead><tbody>
+{% for r in preview %}<tr><td>{{ r.row }}</td><td>{{ r.period|slice:":7" }}</td><td>{{ r.product_name }}</td><td>{{ r.region_name|default:"—" }}</td><td>{{ r.customer }}</td><td class="text-end">{{ r.quantity }}</td><td class="text-end">{{ r.total }}</td></tr>{% endfor %}
+</tbody></table></div></div>{% endif %}
+{% endif %}
+{% if imp.messages %}<h2 class="h6">Messages</h2><ul class="small">{% for m in imp.messages %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+<a class="btn btn-sm btn-outline-secondary" href="/planning/history/">Back to history</a>
+{% endblock %}

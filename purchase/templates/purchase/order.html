@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ po }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{% if po.is_rfq %}Request for quotation{% else %}Purchase order{% endif %} {{ po }}</h1>
+  <span class="badge text-bg-secondary">{{ po.get_state_display }}</span>
+  {% if receipt_status %}<span class="badge text-bg-light">Receipt: {{ receipt_status }}</span>{% endif %}
+  {% if bill_status %}<span class="badge text-bg-light">Billing: {{ bill_status|cut:"_" }}</span>{% endif %}
+  <div class="ms-auto d-flex flex-wrap gap-1">
+    <a class="btn btn-sm btn-outline-secondary" href="/purchase/orders/{{ po.pk }}/pdf/" target="_blank"><i class="bi bi-printer me-1"></i>PDF</a>
+    {% if can_edit and po.state == "rfq" or can_edit and po.state == "sent" %}<a class="btn btn-sm btn-outline-primary" href="/purchase/orders/{{ po.pk }}/edit/">Edit</a>{% endif %}
+    <form method="post" class="d-flex gap-1">{% csrf_token %}
+      {% if can_edit and po.state == "rfq" %}<button name="action" value="send" class="btn btn-sm btn-outline-primary">Mark as sent</button>{% endif %}
+      {% if can_edit and po.state == "rfq" or can_edit and po.state == "sent" %}<button name="action" value="confirm" class="btn btn-sm btn-primary">Confirm order</button>{% endif %}
+      {% if can_approve and po.state == "to_approve" %}<input name="comment" class="form-control form-control-sm" placeholder="Comment (to send back)"><button name="action" value="approve" class="btn btn-sm btn-success">Approve</button><button name="action" value="reject" class="btn btn-sm btn-outline-danger text-nowrap">Send back</button>{% endif %}
+      {% if can_bill and bill_status == "to_bill" %}<input name="ref" class="form-control form-control-sm" placeholder="Vendor bill number"><button name="action" value="bill" class="btn btn-sm btn-primary text-nowrap">Create bill</button>{% endif %}
+      {% if can_edit and po.state != "done" and po.state != "cancelled" %}<button name="action" value="cancel" class="btn btn-sm btn-outline-danger">Cancel</button>{% endif %}
+    </form>
+  </div>
+</div>
+{% for w in warnings %}<div class="alert alert-warning py-2 small mb-2"><i class="bi bi-exclamation-triangle me-1"></i>{{ w }}</div>{% endfor %}
+<div class="row g-3 mb-3">
+<div class="col-md-6"><div class="card h-100"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-4">Vendor</dt><dd class="col-8">{{ po.vendor }}{% if po.vendor_ref %} · ref. {{ po.vendor_ref }}{% endif %}</dd>
+<dt class="col-4">Order date</dt><dd class="col-8">{{ po.date_order|date:"d M Y" }}</dd>
+<dt class="col-4">Expected</dt><dd class="col-8">{{ po.date_planned|date:"d M Y"|default:"—" }}</dd>
+<dt class="col-4">Deliver to</dt><dd class="col-8">{{ po.warehouse }}</dd>
+<dt class="col-4">Payment terms</dt><dd class="col-8">{{ po.payment_term|default:"—" }}</dd>
+<dt class="col-4">Source</dt><dd class="col-8">{{ po.origin|default:"—" }}</dd>
+{% if po.approved_by %}<dt class="col-4">Approved</dt><dd class="col-8">{{ po.approved_by }}, {{ po.approved_at|date:"d M Y" }}</dd>{% endif %}
+</dl></div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-header small">Import details</div><div class="card-body small"><dl class="row mb-0">
+<dt class="col-5">Incoterm</dt><dd class="col-7">{{ po.get_incoterm_display|default:"—" }} {{ po.incoterm_place }}</dd>
+<dt class="col-5">Shipping</dt><dd class="col-7">{{ po.get_shipping_mode_display|default:"—" }}{% if po.port_of_entry %} · {{ po.port_of_entry }}{% endif %}</dd>
+<dt class="col-5">Origin</dt><dd class="col-7">{{ po.country_of_origin|default:"—" }}</dd>
+<dt class="col-5">Import permit</dt><dd class="col-7">{{ po.import_permit_no|default:"—" }}{% if po.import_permit_expiry %} (to {{ po.import_permit_expiry|date:"d M Y" }}){% endif %}</dd>
+<dt class="col-5">Currency</dt><dd class="col-7">{{ po.currency }}{% if po.currency != company.currency %} · {{ po.amount_total_company|money:company.currency }}{% endif %}</dd>
+</dl></div></div></div></div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Product</th><th class="text-end">Ordered</th><th class="text-end">Received</th><th class="text-end">Billed</th><th class="text-end">Unit price</th><th class="text-end">Disc.</th><th>Taxes</th><th>Expected</th><th class="text-end">Amount</th></tr></thead><tbody>
+{% for ln in lines %}<tr class="small"><td>{{ ln.description }}{% if ln.product.is_cold_chain %} <i class="bi bi-snow text-info" title="Cold chain"></i>{% endif %}</td><td class="text-end">{{ ln.quantity|qty }}</td><td class="text-end">{{ ln.qty_received|qty }}</td><td class="text-end">{{ ln.qty_billed|qty }}</td><td class="text-end">{{ ln.price_unit|money }}</td><td class="text-end">{% if ln.discount %}{{ ln.discount|floatformat:-2 }}%{% endif %}</td><td>{% for t in ln.taxes.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{{ ln.date_planned|date:"d M Y" }}</td><td class="text-end">{{ ln.subtotal|money }}</td></tr>{% endfor %}
+<tr class="small"><td colspan="8" class="text-end">Untaxed</td><td class="text-end">{{ po.amount_untaxed|money }}</td></tr>
+<tr class="small"><td colspan="8" class="text-end">Taxes</td><td class="text-end">{{ po.amount_tax|money }}</td></tr>
+<tr class="fw-semibold"><td colspan="8" class="text-end">Total</td><td class="text-end">{{ po.amount_total|money:po.currency }}</td></tr>
+</tbody></table></div></div>
+<div class="row g-3">
+<div class="col-md-6"><h2 class="h6">Receipts and returns</h2><ul class="list-group">{% for p in pickings %}<li class="list-group-item small d-flex"><a href="{{ p.get_absolute_url }}">{{ p }}</a><span class="ms-2 text-muted">{{ p.get_kind_display }}</span><span class="ms-auto badge text-bg-light">{{ p.get_state_display }}</span></li>{% empty %}<li class="list-group-item small text-muted">Created when the order is confirmed.</li>{% endfor %}</ul></div>
+<div class="col-md-6"><h2 class="h6">Bills</h2><ul class="list-group">{% for b in bills %}<li class="list-group-item small d-flex"><a href="{{ b.get_absolute_url }}">{{ b }}</a><span class="ms-2 text-muted">{{ b.ref }}</span><span class="ms-auto">{{ b.amount_total|money:b.currency }} · {{ b.get_state_display }}</span></li>{% empty %}<li class="list-group-item small text-muted">No bills yet.</li>{% endfor %}</ul></div>
+</div>
+{% if po.notes %}<p class="small mt-3">{{ po.notes|linebreaksbr }}</p>{% endif %}
+{% endblock %}

@@ -14,6 +14,7 @@ from core.models import Sequence
 from core.services import audit, exchange_rate
 
 from .charts import TEMPLATES
+from .signals import invoice_changed
 from .models import (Account, AccountingSettings, Invoice, InvoiceLine, Journal, JournalEntry,
                      JournalItem, Payment, PaymentTerm, PaymentTermLine, Reconciliation, Tax)
 
@@ -375,6 +376,7 @@ def create_invoice(company, kind, partner, lines, *, user=None, currency=None,
     compute_invoice(inv)
     audit(user, "create", f"Created {inv.get_kind_display().lower()} for {partner}",
           f"INV-{inv.pk}", company=company)
+    invoice_changed.send(sender=Invoice, invoice=inv)
     return inv
 
 
@@ -509,6 +511,7 @@ def post_invoice(user, inv, date=None):
         acc = partner_acc
         reconcile_items(user, list(JournalItem.objects.filter(
             entry__in=[inv.entry_id, inv.reversed_of.entry_id], account=acc, reconciled=False)))
+    invoice_changed.send(sender=Invoice, invoice=inv)
     return inv
 
 
@@ -519,6 +522,7 @@ def cancel_invoice(user, inv):
     inv.state = Invoice.CANCELLED
     inv.save(update_fields=["state"])
     audit(user, "cancel", f"Cancelled draft {inv}", f"INV-{inv.pk}", company=inv.company)
+    invoice_changed.send(sender=Invoice, invoice=inv)
     return inv
 
 

@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     # ERP apps (owned by the ERP branch) go below this line
     "inventory",
     "accounting",
+    "purchase",
+    "planning",
     # CRM apps (owned by the CRM branch) go below this line
 ]
 

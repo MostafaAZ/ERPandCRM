@@ -22,6 +22,11 @@ Newest decisions at the bottom of each section.
   window and still above the product's minimum sellable shelf life. With a
   customer it also drops lots that fail `Product.sale_blockers` for that
   customer (licence, registration, cold chain, shelf life).
+- **Foundation change:** `inventory.StockMove.purchase_line` (nullable) links
+  receipt moves to purchase order lines.
+- **Invoice signal** (`accounting/signals.py`): `invoice_changed(invoice)` after
+  an invoice is created, posted, cancelled or edited. Purchase uses it to keep
+  billed quantities up to date; sales will do the same.
 - **Stock signals** (`inventory/signals.py`): `picking_done(picking)` after a
   transfer is validated; `stock_valued(layer, move, kind)` after a valuation
   layer is created. The CRM should not need them.
@@ -87,6 +92,30 @@ Newest decisions at the bottom of each section.
 15. **Foreign-currency matching** is on the currency amount. When the two sides
     were booked at different rates, the difference is posted at once to
     exchange gains or losses.
+16. **Imports carry no purchase VAT on the order.** When the vendor is in
+    another country, purchase lines get no default tax: VAT on imports is paid
+    at customs and booked separately. Local purchases take the default purchase tax.
+17. **Purchase approval.** Orders worth `po_approval_value` (default 250,000, in
+    company currency, with taxes) or more wait for the General Manager or
+    management. Nobody approves their own order.
+18. **Blocking checks before a purchase order is confirmed:** an import needs an
+    import permit number, and the permit must not expire before the goods are
+    expected; every regulated product must be
+    registered in the company's country. Other issues, such as an order below
+    the vendor's minimum, are warnings only.
+19. **Planning (Theis module 5) sits in the Purchase menu.** Demand is imported
+    history plus the ERP's own deliveries, less customer returns, by the
+    customer's region. Seasonal smoothing needs 24 months of history, a
+    moving average needs 6, and anything less needs a manual estimate with a reason.
+20. **Purchase plan figures.** Demand covers the vendor's lead time plus
+    `coverage_months`, plus `safety_stock_days` of average demand. From that, the
+    plan deducts usable stock and confirmed open orders. Usable stock is lots
+    that are not blocked and that sell, at the forecast rate and earliest
+    expiry first, before they reach near expiry. The result is rounded up to
+    the vendor's MOQ and order multiple. The plan shows the surplus and the
+    quantity projected to be left when the order expires. A changed quantity
+    needs a reason. The GM approves, sends back or rejects each line, and approved
+    lines become one RFQ per vendor.
 
 ## Later items (documented, not built)
 

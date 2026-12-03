@@ -832,9 +832,12 @@ def inspect(user, qc, *, approved, rejected, reason=None, disposition="", storag
                           notes=f"Rejected at QA: {reason}. {notes}".strip(), quality_check=qc)
         elif disposition == QualityCheck.RETURN_VENDOR:
             vendor = qc.picking.partner if qc.picking else qc.lot.vendor
+            origin_move = StockMove.objects.filter(
+                picking=qc.picking, product=qc.product, lines__lot=qc.lot).first() \
+                if qc.picking else None
             create_picking(qc.company, Picking.RETURN_OUT, wh,
                            [{"product": qc.product, "quantity": rejected, "lot": qc.lot,
-                             "location_src": qc.location}],
+                             "location_src": qc.location, "origin_move": origin_move}],
                            user=user, partner=vendor, origin=f"QC-{qc.pk:05d}",
                            location_src=qc.location, return_of=qc.picking)
         if not approved:
