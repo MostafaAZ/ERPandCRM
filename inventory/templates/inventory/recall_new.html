@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Start a recall{% endblock %}
+{% block content %}
+<h1 class="h4">Start a recall</h1>
+<p class="text-muted small">The selected lots are blocked at once: they are taken off pending deliveries and cannot be sold. You can then move the stock on hand to quarantine and export the list of customers who received it.</p>
+<div class="card"><div class="card-body">
+<form method="get" class="row g-2 mb-3"><div class="col-md-6"><select name="product" class="form-select">{% for p in form.fields.product.queryset %}<option value="{{ p.pk }}" {% if product.pk == p.pk %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div><div class="col-md-2"><button class="btn btn-outline-primary">Filter lots</button></div></form>
+{% if product %}<form method="post">{% csrf_token %}{% include "core/_fields.html" %}<button class="btn btn-danger mt-3">Start recall</button></form>{% endif %}
+</div></div>
+{% endblock %}

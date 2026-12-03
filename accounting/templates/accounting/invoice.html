@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ inv }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{{ inv.get_kind_display }} {{ inv }}</h1>
+  <span class="badge text-bg-secondary">{{ inv.get_state_display }}</span>
+  {% if inv.state == "posted" %}<span class="badge text-bg-{% if inv.payment_state == 'paid' %}success{% elif inv.is_overdue %}danger{% else %}warning{% endif %}">{{ inv.get_payment_state_display }}{% if inv.is_overdue %} · overdue{% endif %}</span>{% endif %}
+  <div class="ms-auto d-flex gap-1">
+    <a class="btn btn-sm btn-outline-secondary" href="/accounting/invoices/{{ inv.pk }}/pdf/" target="_blank"><i class="bi bi-printer me-1"></i>PDF</a>
+    {% if inv.state == "draft" and can_edit %}<a class="btn btn-sm btn-outline-primary" href="/accounting/invoices/{{ inv.pk }}/edit/">Edit</a>{% endif %}
+    <form method="post" class="d-flex gap-1">{% csrf_token %}
+      {% if inv.state == "draft" and can_post %}<button name="action" value="post" class="btn btn-sm btn-primary">Validate</button>{% endif %}
+      {% if inv.state == "draft" and can_edit %}<button name="action" value="cancel" class="btn btn-sm btn-outline-danger">Cancel</button>{% endif %}
+      {% if inv.state == "posted" and can_post and not inv.is_refund %}<input name="reason" class="form-control form-control-sm" placeholder="Credit note reason"><button name="action" value="credit" class="btn btn-sm btn-outline-secondary text-nowrap">Credit note</button>{% endif %}
+    </form>
+  </div>
+</div>
+<div class="row g-3 mb-3"><div class="col-md-6"><div class="card"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-4">{% if inv.is_sale %}Customer{% else %}Vendor{% endif %}</dt><dd class="col-8">{{ inv.partner }}{% if inv.partner.tax_id %} · tax ID {{ inv.partner.tax_id }}{% endif %}</dd>
+<dt class="col-4">Date</dt><dd class="col-8">{{ inv.invoice_date|date:"d M Y"|default:"—" }}</dd>
+<dt class="col-4">Due</dt><dd class="col-8">{{ inv.due_date|date:"d M Y"|default:"—" }} {% if inv.payment_term %}({{ inv.payment_term }}){% endif %}</dd>
+<dt class="col-4">Reference</dt><dd class="col-8">{{ inv.ref|default:"—" }}</dd>
+<dt class="col-4">Source</dt><dd class="col-8">{{ inv.origin|default:"—" }}</dd>
+{% if inv.reversed_of %}<dt class="col-4">Credits</dt><dd class="col-8"><a href="{{ inv.reversed_of.get_absolute_url }}">{{ inv.reversed_of }}</a></dd>{% endif %}
+{% if inv.entry %}<dt class="col-4">Journal entry</dt><dd class="col-8"><a href="{{ inv.entry.get_absolute_url }}">{{ inv.entry }}</a>{% if inv.currency != company.currency %} · rate {{ inv.rate|floatformat:4 }}{% endif %}</dd>{% endif %}
+</dl></div></div></div>
+<div class="col-md-6"><div class="card"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-6">Untaxed</dt><dd class="col-6 text-end">{{ inv.amount_untaxed|money:inv.currency }}</dd>
+{% for t, base, amount in taxes %}<dt class="col-6 fw-normal">{{ t.name }} on {{ base|money }}</dt><dd class="col-6 text-end">{{ amount|money:inv.currency }}</dd>{% endfor %}
+<dt class="col-6">Total</dt><dd class="col-6 text-end fw-bold">{{ inv.amount_total|money:inv.currency }}</dd>
+{% if inv.state == "posted" %}<dt class="col-6">Amount due</dt><dd class="col-6 text-end">{{ inv.amount_residual|money:inv.currency }}</dd>{% endif %}
+</dl></div></div></div></div>
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Description</th><th>Lots / expiry</th><th>Account</th><th class="text-end">Quantity</th><th class="text-end">Unit price</th><th class="text-end">Disc.</th><th>Taxes</th><th class="text-end">Amount</th></tr></thead><tbody>
+{% for ln in lines %}<tr class="small"><td>{{ ln.description }}</td><td>{{ ln.lot_info }}</td><td>{{ ln.account.code }}</td><td class="text-end">{{ ln.quantity|qty }}</td><td class="text-end">{{ ln.price_unit|money }}</td><td class="text-end">{% if ln.discount %}{{ ln.discount|floatformat:-2 }}%{% endif %}</td><td>{% for t in ln.taxes.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td class="text-end">{{ ln.subtotal|money }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="row g-3">
+{% if pay_form %}<div class="col-lg-6"><div class="card"><div class="card-header">Record a payment</div><div class="card-body"><form method="post">{% csrf_token %}{% include "core/_fields.html" with form=pay_form %}<button name="action" value="pay" class="btn btn-primary mt-3">Record payment</button></form></div></div></div>{% endif %}
+{% if payments or credit_notes %}<div class="col-lg-6"><h2 class="h6">Payments and credit notes</h2><ul class="list-group">
+{% for p in payments %}<li class="list-group-item small d-flex"><a href="{{ p.get_absolute_url }}">{{ p }}</a> <span class="ms-2 text-muted">{{ p.date|date:"d M Y" }}</span><span class="ms-auto">{{ p.amount|money:p.currency }}</span></li>{% endfor %}
+{% for c in credit_notes %}<li class="list-group-item small d-flex"><a href="{{ c.get_absolute_url }}">{{ c }}</a> <span class="ms-2 badge text-bg-light">{{ c.get_state_display }}</span><span class="ms-auto">{{ c.amount_total|money:c.currency }}</span></li>{% endfor %}
+</ul></div>{% endif %}
+</div>
+{% if inv.narration %}<p class="small mt-3">{{ inv.narration|linebreaksbr }}</p>{% endif %}
+{% endblock %}

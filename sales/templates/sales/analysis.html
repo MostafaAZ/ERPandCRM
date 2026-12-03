@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Sales analysis{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Sales analysis</h1>
+<form method="get" class="ms-auto d-flex flex-wrap gap-2">
+<select name="by" class="form-select form-select-sm w-auto">{% for g in groups %}<option value="{{ g }}"{% if g == group %} selected{% endif %}>By {{ g }}</option>{% endfor %}</select>
+<input type="date" name="from" value="{{ start }}" class="form-control form-control-sm w-auto"><input type="date" name="to" value="{{ end }}" class="form-control form-control-sm w-auto">
+<button class="btn btn-sm btn-primary">Show</button>
+<a class="btn btn-sm btn-outline-secondary" href="?by={{ group }}&from={{ start }}&to={{ end }}&export=xlsx">Excel</a>
+<a class="btn btn-sm btn-outline-secondary" href="?by={{ group }}&from={{ start }}&to={{ end }}&export=pdf">PDF</a></form></div>
+<p class="small text-muted">Confirmed sales orders dated {{ start }} to {{ end }}, untaxed, in {{ company.currency }} (converted at the order-date rate). Total: <strong>{{ total|money:company.currency }}</strong>.</p>
+{% if chart %}<div class="card mb-3"><div class="card-body"><canvas id="chart" height="90"></canvas></div></div>{% endif %}
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr>{% for h in headers %}<th{% if not forloop.first %} class="text-end"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in rows %}<tr class="small"><td>{{ r.0 }}</td><td class="text-end">{{ r.1 }}</td><td class="text-end">{{ r.2|qty }}</td><td class="text-end">{{ r.3|money }}</td><td class="text-end">{{ r.4|money }}</td><td class="text-end">{{ r.5|money }}</td><td class="text-end">{{ r.6 }}</td><td class="text-end">{{ r.7 }}</td></tr>{% empty %}<tr><td colspan="8" class="text-muted">No confirmed orders in this period.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if chart %}
+<script src="/static/vendor/chartjs/chart.umd.js"></script>
+<script>
+(function(){ if (typeof Chart === "undefined") return;
+const data = {{ chart_json|safe }};
+new Chart(document.getElementById("chart"), {type: "bar", data: {labels: data.map(d => d[0]), datasets: [{label: "Sales", data: data.map(d => d[1]), backgroundColor: "#2f6f9f"}]}, options: {plugins: {legend: {display: false}}}});
+})();
+</script>{% endif %}
+{% endblock %}

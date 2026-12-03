@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Reconcile {{ count }}{% endblock %}
+{% block content %}
+<h1 class="h4">Reconcile {{ count }}</h1>
+<p class="text-muted small">Every flagged variance needs a reason code (then it is adjusted) or a blind recount. Adjustments of {{ threshold }} {{ company.currency }} or more wait for General Manager approval.</p>
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Location</th><th>Product</th><th>Lot</th><th class="text-end">System</th><th class="text-end">Counted</th><th class="text-end">Variance</th><th class="text-end">Value</th><th>Decision</th><th>Reason</th></tr></thead><tbody>
+{% for l in lines %}<tr><td>{{ l.location }}</td><td>{{ l.product.name }}</td><td>{{ l.lot|default:l.extra_lot_name }}</td><td class="text-end">{{ l.system_qty|qty }}</td><td class="text-end">{% if l.not_found %}not found{% else %}{{ l.counted_qty|qty }}{% endif %}</td><td class="text-end">{{ l.variance_qty|qty }}</td><td class="text-end">{{ l.variance_value|money }}</td>
+<td><select name="a-{{ l.pk }}" class="form-select form-select-sm"><option value="post">Adjust</option><option value="recount">Recount</option></select></td>
+<td><select name="r-{{ l.pk }}" class="form-select form-select-sm"><option value="">—</option>{% for r in reasons %}<option value="{{ r.pk }}">{{ r }}</option>{% endfor %}</select></td></tr>{% endfor %}
+</tbody></table></div></div>
+<button class="btn btn-primary">Save decisions</button>
+</form>
+<h2 class="h6 mt-4">Other lines</h2>
+<div class="card"><table class="table table-sm mb-0"><tbody>{% for l in others %}<tr class="small"><td>{{ l.location }}</td><td>{{ l.product.name }}</td><td>{{ l.lot|default:"" }}</td><td class="text-end">{{ l.system_qty|qty }} → {{ l.counted_qty|qty }}</td><td>{{ l.get_state_display }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

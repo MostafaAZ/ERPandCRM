@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ s }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Write-off {{ s }}</h1><span class="badge text-bg-secondary">{{ s.get_state_display }}</span>
+<form method="post" class="ms-auto d-flex gap-1">{% csrf_token %}
+{% if s.state == "pending" and can_approve %}<input name="comment" class="form-control form-control-sm" placeholder="Comment (to reject)"><button name="action" value="approve" class="btn btn-sm btn-success">Approve</button><button name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>{% endif %}
+{% if s.state == "rejected" and can_request %}<button name="action" value="resubmit" class="btn btn-sm btn-primary">Resubmit</button>{% endif %}
+{% if s.state == "pending" or s.state == "rejected" %}{% if can_request %}<button name="action" value="cancel" class="btn btn-sm btn-outline-secondary">Cancel (release stock)</button>{% endif %}{% endif %}
+</form></div>
+<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-5">Product</dt><dd class="col-7">{{ s.product.name }}</dd>
+<dt class="col-5">Lot</dt><dd class="col-7">{% if s.lot %}<a href="{{ s.lot.get_absolute_url }}">{{ s.lot }}</a> (exp. {{ s.lot.expiry_date|date:"d M Y" }}){% else %}—{% endif %}</dd>
+<dt class="col-5">Location</dt><dd class="col-7">{{ s.location }}</dd>
+<dt class="col-5">Quantity</dt><dd class="col-7">{{ s.quantity|qty }} {{ s.product.uom }}</dd>
+<dt class="col-5">Reason</dt><dd class="col-7">{{ s.reason }}</dd>
+<dt class="col-5">Disposal method</dt><dd class="col-7">{{ s.get_disposal_method_display }}</dd>
+<dt class="col-5">Value at cost</dt><dd class="col-7">{% if s.value %}{{ s.value|money:company.currency }}{% else %}≈ {{ s.estimated_value|money:company.currency }}{% endif %}</dd>
+<dt class="col-5">Requested</dt><dd class="col-7">{{ s.requested_by }}, {{ s.requested_at|date:"d M Y H:i" }}</dd>
+<dt class="col-5">General Manager</dt><dd class="col-7">{% if s.gm_approved_by %}{{ s.gm_approved_by }}, {{ s.gm_approved_at|date:"d M Y H:i" }}{% else %}waiting{% endif %}</dd>
+<dt class="col-5">QA</dt><dd class="col-7">{% if s.qa_approved_by %}{{ s.qa_approved_by }}, {{ s.qa_approved_at|date:"d M Y H:i" }}{% else %}waiting{% endif %}</dd>
+{% if s.rejection_comment %}<dt class="col-5">Rejection</dt><dd class="col-7">{{ s.rejection_comment }}</dd>{% endif %}
+{% if s.disposal_date %}<dt class="col-5">Disposed</dt><dd class="col-7">{{ s.disposal_date|date:"d M Y" }}, cost {{ s.disposal_cost|money }}, certificate {{ s.certificate_ref }}</dd>{% endif %}
+{% if s.notes %}<dt class="col-5">Notes</dt><dd class="col-7">{{ s.notes }}</dd>{% endif %}
+</dl></div></div></div>
+{% if disposal %}<div class="col-lg-6"><div class="card"><div class="card-header">Record the disposal</div><div class="card-body"><form method="post">{% csrf_token %}{% include "core/_fields.html" with form=disposal %}<button name="action" value="dispose" class="btn btn-primary mt-3">Save</button></form></div></div></div>{% endif %}
+</div>
+{% endblock %}

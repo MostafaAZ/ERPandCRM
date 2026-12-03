@@ -14,9 +14,11 @@ branch's notes file instead of silently working around it.
 - Python 3.11+, Django 5.2, server-rendered templates, Bootstrap 5 (vendored in
   `core/static/vendor`, so it works offline), Chart.js for charts.
 - SQLite in development, PostgreSQL in production (`DATABASE_ENGINE=postgresql`).
-- English and Arabic (RTL layout switches automatically). Interface strings are
-  plain English for now; Arabic translations will be added with Django's
-  `makemessages` / `compilemessages` into `locale/`.
+- English and Arabic (RTL layout switches automatically). Templates mark text
+  with `{% translate %}`; Arabic lives in `locale/ar/LC_MESSAGES/django.po`.
+  `python manage.py makemessages -l ar` (core's version also collects `Col`,
+  `Filter`, `NavItem`, `register_nav`, `table_view` and `Kpi` labels), then
+  `compilemessages`. Commit both the `.po` and the `.mo`.
 - Settings: `config/settings/base.py`; tests use `config/settings/test.py`.
 
 ## Who owns what
@@ -175,6 +177,22 @@ def near_expiry_lots(company, product=None, customer=None):
     Each lot has: product, lot number, expiry_date, quantity available,
     get_absolute_url()."""
 ```
+
+How the ERP implements them (branch `ERP`):
+
+- `create_quotation` fills the price list, payment terms and salesperson from
+  the customer's terms (`sales.CustomerTerms`) and the customer record, the
+  warehouse from the company's first active warehouse, and the default sales
+  tax (none for customers in another country). It raises
+  `django.core.exceptions.ValidationError` when the partner is not a customer
+  or the company has no warehouse. It does **not** run the sale checks: they
+  run when the quotation is confirmed (licence, registration in the
+  customer's country, cold chain, shelf life, credit hold, then credit limit
+  and discount approval). `sales.services.check_order(quotation)` returns
+  `(blockers, approvals, warnings)` if the CRM wants to show them early.
+- `customer_sales_summary` counts confirmed orders by order date, revenue from
+  posted invoices less credit notes (untaxed, company currency), and the top
+  five products by quantity delivered (ordered, if nothing was delivered yet).
 
 ## Deliberately not here yet
 

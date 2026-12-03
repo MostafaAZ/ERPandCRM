@@ -1,0 +1,6 @@
+{% extends "core/base.html" %}
+{% block title %}Financial reports{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Financial reports</h1>
+<div class="row g-3">{% for name, url, desc in reports %}<div class="col-md-6 col-lg-4"><a class="card h-100 text-decoration-none" href="{{ url }}"><div class="card-body"><div class="fw-semibold">{{ name }}</div><div class="small text-muted">{{ desc }}</div></div></a></div>{% endfor %}</div>
+{% endblock %}

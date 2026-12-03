@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Stock of {{ product.name }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 mb-0">{{ product.name }}</h1><a class="ms-auto btn btn-sm btn-outline-secondary" href="/products/{{ product.pk }}/">Product card</a></div>
+<div class="row g-2 mb-3">
+<div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">On hand</div><div class="fs-5">{{ on_hand|qty }}</div></div></div></div>
+<div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Free to sell (FEFO)</div><div class="fs-5">{{ sellable|qty }}</div></div></div></div>
+<div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Min. shelf life at sale</div><div class="fs-5">{{ min_days }} d</div></div></div></div>
+<div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Avg monthly sales</div><div class="fs-5">{{ avg_sales|floatformat:1 }}</div></div></div></div>
+<div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Unit cost</div><div class="fs-5">{{ avg_cost|money }}</div></div></div></div>
+<div class="col-6 col-md-2"><div class="card"><div class="card-body py-2"><div class="small text-muted">Stock value</div><div class="fs-5">{{ value|money }}</div></div></div></div>
+</div>
+<h2 class="h6">Lots in stock (FEFO order)</h2>
+<div class="card mb-3"><table class="table table-sm mb-0"><thead><tr><th>Lot</th><th>Expiry</th><th class="text-end">Days</th><th class="text-end">On hand</th><th class="text-end">Sellable</th><th>Hold</th></tr></thead><tbody>
+{% for l in lots %}<tr><td><a href="{{ l.get_absolute_url }}">{{ l }}</a></td><td>{{ l.expiry_date|date:"d M Y" }}</td><td class="text-end">{{ l.days_to_expiry }}</td><td class="text-end">{{ l.qty_on_hand|qty }}</td><td class="text-end">{{ l.qty_sellable|qty }}</td><td>{{ l.get_hold_display }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No stock.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2 class="h6">Latest moves</h2>
+<div class="card"><table class="table table-sm mb-0"><tbody>{% for m in moves %}<tr><td class="small">{{ m.date|date:"d M Y H:i" }}</td><td>{{ m.move.reference }}</td><td>{{ m.lot|default:"" }}</td><td class="small">{{ m.location_src }} → {{ m.location_dest }}</td><td class="text-end">{{ m.quantity|qty }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

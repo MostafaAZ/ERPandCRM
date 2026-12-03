@@ -124,8 +124,9 @@ def registrations(request):
 
 
 categories = Crud(ProductCategory, model_form_for(ProductCategory, [
-    "name", "parent", "is_regulated", "is_expiring", "is_active"]),
-    columns=[("Name", "__str__"), ("Regulated", "is_regulated"), ("Expiring", "is_expiring")],
+    "name", "parent", "is_regulated", "is_expiring", "cost_method", "is_active"]),
+    columns=[("Name", "__str__"), ("Regulated", "is_regulated"), ("Expiring", "is_expiring"),
+             ("Costing", "cost_method")],
     search=["name"], view_roles=VIEW_ROLES, edit_roles=("admin", "procurement", "regulatory"),
     base="/products/categories/")
 dosage_forms = Crud(DosageForm, model_form_for(DosageForm, ["name", "name_ar"]),

@@ -8,5 +8,11 @@ urlpatterns = [
     path("contacts/", include("contacts.urls")),
     path("products/", include("products.urls")),
     # ERP app URLs go below this line
+    path("inventory/", include("inventory.urls")),
+    path("accounting/", include("accounting.urls")),
+    path("purchase/", include("purchase.urls")),
+    path("planning/", include("planning.urls")),
+    path("sales/", include("sales.urls")),
+    path("reporting/", include("reporting.urls")),
     # CRM app URLs go below this line
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ p }}{% endblock %}
+{% block content %}
+<h1 class="h4">Payment {{ p }} <span class="badge text-bg-secondary">{{ p.get_state_display }}</span></h1>
+<div class="card mb-3"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-3">Type</dt><dd class="col-9">{{ p.get_kind_display }}</dd>
+<dt class="col-3">Partner</dt><dd class="col-9">{{ p.partner }}</dd>
+<dt class="col-3">Amount</dt><dd class="col-9">{{ p.amount|money:p.currency }}</dd>
+<dt class="col-3">Date</dt><dd class="col-9">{{ p.date|date:"d M Y" }}</dd>
+<dt class="col-3">Journal</dt><dd class="col-9">{{ p.journal }} · {{ p.get_method_display }} {{ p.ref }}</dd>
+{% if p.entry %}<dt class="col-3">Journal entry</dt><dd class="col-9"><a href="{{ p.entry.get_absolute_url }}">{{ p.entry }}</a></dd>{% endif %}
+</dl></div></div>
+{% if invoices %}<h2 class="h6">Paid documents</h2><ul class="list-group">{% for i in invoices %}<li class="list-group-item small"><a href="{{ i.get_absolute_url }}">{{ i }}</a> {{ i.get_payment_state_display }}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

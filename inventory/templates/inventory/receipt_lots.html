@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Lots for {{ p.name }}{% endblock %}
+{% block content %}
+<h1 class="h4">Lots received on {{ p.name }}</h1>
+<p class="text-muted small">One row per lot. Lot number and expiry date are mandatory for lot- and expiry-tracked products. The expiry date may not be earlier than the manufacture date or today. Leave the quantity empty to drop a row.</p>
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+{% include "core/_formset.html" with formset=formset %}
+<div class="d-flex gap-2"><button class="btn btn-primary">Save lots</button><a href="{{ p.get_absolute_url }}" class="btn btn-outline-secondary">Back</a></div>
+</form></div></div>
+{% endblock %}

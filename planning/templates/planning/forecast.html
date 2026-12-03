@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ fc }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Forecast {{ fc }}</h1>
+  <span class="text-muted small">{{ fc.horizon_months }} months from {{ fc.start_period|date:"M Y" }}{% if fc.category %} · {{ fc.category }}{% endif %} · {{ fc.created_by }}, {{ fc.created_at|date:"d M Y" }}</span>
+  <a class="btn btn-sm btn-outline-secondary ms-auto" href="?export=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+</div>
+{% if flags %}<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>{{ flags }} line(s) have low confidence or too little history. Open them to check or enter a manual estimate.</div>{% endif %}
+{% if can_edit %}<form method="post" class="card mb-3"><div class="card-body d-flex flex-wrap align-items-end gap-2">{% csrf_token %}
+<div><label class="form-label small mb-1">Plan period</label>{{ form.period_label }}</div>
+<button class="btn btn-primary">Build purchase plan</button>
+<span class="small text-muted">Nets usable stock and open orders, then rounds up to each vendor's minimum order.</span>
+</div></form>{% endif %}
+{% if plans %}<p class="small">Plans from this forecast: {% for p in plans %}<a href="{{ p.get_absolute_url }}">{{ p }}</a> ({{ p.get_state_display }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0 small"><thead><tr><th>Product</th><th>Region</th><th>Method</th><th class="text-end">History</th><th class="text-end">MAPE</th>{% for p in periods %}<th class="text-end">{{ p|date:"M y" }}</th>{% endfor %}<th class="text-end">Total</th></tr></thead><tbody>
+{% for fp in fps %}<tr{% if fp.low_confidence or fp.insufficient_history %} class="table-warning"{% endif %}><td><a href="/planning/forecasts/{{ fc.pk }}/product/{{ fp.pk }}/">{{ fp.product.name }}</a></td><td>{{ fp.region|default:"—" }}</td><td>{{ fp.get_method_display }}{% if fp.manual_reason %} <i class="bi bi-pencil" title="{{ fp.manual_reason }}"></i>{% endif %}</td><td class="text-end">{{ fp.history_months }} m</td><td class="text-end">{% if fp.mape is not None %}{{ fp.mape|floatformat:1 }}%{% else %}—{% endif %}</td>{% for ln in fp.lines.all %}<td class="text-end">{{ ln.quantity|qty }}</td>{% endfor %}<td class="text-end fw-semibold">{{ fp.total|qty }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted">No products.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

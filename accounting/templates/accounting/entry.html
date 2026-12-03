@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ e }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Journal entry {{ e }}</h1><span class="badge text-bg-secondary">{{ e.get_state_display }}</span>
+{% if can_post %}<form method="post" class="ms-auto">{% csrf_token %}{% if e.state == "draft" %}<button name="action" value="post" class="btn btn-sm btn-primary">Post</button>{% elif e.state == "posted" and not e.reversals.exists %}<button name="action" value="reverse" class="btn btn-sm btn-outline-secondary">Reverse</button>{% endif %}</form>{% endif %}</div>
+<p class="small">{{ e.date|date:"d M Y" }} · {{ e.journal }} · {{ e.get_kind_display }}{% if e.ref %} · {{ e.ref }}{% endif %}{% if e.reversed_entry %} · reverses <a href="{{ e.reversed_entry.get_absolute_url }}">{{ e.reversed_entry }}</a>{% endif %}</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Account</th><th>Partner</th><th>Label</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Currency amount</th><th>Due</th><th>Matched</th></tr></thead><tbody>
+{% for i in items %}<tr class="small"><td><a href="{{ i.account.get_absolute_url }}">{{ i.account }}</a></td><td>{{ i.partner|default:"" }}</td><td>{{ i.label }}</td><td class="text-end">{% if i.debit %}{{ i.debit|money }}{% endif %}</td><td class="text-end">{% if i.credit %}{{ i.credit|money }}{% endif %}</td><td class="text-end">{% if i.currency != company.currency %}{{ i.amount_currency|money:i.currency }}{% endif %}</td><td>{{ i.date_maturity|date:"d M Y"|default:"" }}</td><td>{% if i.reconciled %}<i class="bi bi-check-lg text-success"></i>{% endif %}</td></tr>{% endfor %}
+<tr class="fw-semibold"><td colspan="3">Total</td><td class="text-end">{{ e.total_debit|money }}</td><td class="text-end">{{ e.total_credit|money }}</td><td colspan="3"></td></tr>
+</tbody></table></div></div>
+{% if e.narration %}<p class="small mt-3">{{ e.narration|linebreaksbr }}</p>{% endif %}
+{% endblock %}

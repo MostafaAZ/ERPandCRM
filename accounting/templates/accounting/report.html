@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}{% load core_tags accounting_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{{ title }}</h1><span class="text-muted small">{{ period }}</span>
+  <form method="get" class="ms-auto d-flex flex-wrap gap-2">
+    {% for c in controls %}<select name="{{ c.name }}" class="form-select form-select-sm w-auto"><option value="">{{ c.label }}</option>{% for v, l in c.options %}<option value="{{ v }}"{% if v == c.value %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% endfor %}
+    {% if request.GET.kind %}<input type="hidden" name="kind" value="{{ request.GET.kind }}">{% endif %}
+    {% if request.GET.partner %}<input type="hidden" name="partner" value="{{ request.GET.partner }}">{% endif %}
+    {% if start %}<input type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control form-control-sm w-auto"><input type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control form-control-sm w-auto">{% else %}<input type="date" name="at" value="{{ at|date:'Y-m-d' }}" class="form-control form-control-sm w-auto">{% endif %}
+    <button class="btn btn-sm btn-primary">Show</button>
+    {% if start %}<a class="btn btn-sm btn-outline-secondary" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{{ extra_params }}&export=xlsx">Excel</a><a class="btn btn-sm btn-outline-secondary" href="?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{{ extra_params }}&export=pdf">PDF</a>
+    {% else %}<a class="btn btn-sm btn-outline-secondary" href="?at={{ at|date:'Y-m-d' }}{{ extra_params }}&export=xlsx">Excel</a><a class="btn btn-sm btn-outline-secondary" href="?at={{ at|date:'Y-m-d' }}{{ extra_params }}&export=pdf">PDF</a>{% endif %}
+  </form>
+</div>
+{% if intro %}<p class="small text-muted">{{ intro }}</p>{% endif %}
+{% if kpis %}<div class="row g-3 mb-3">{% for label, value in kpis %}<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">{{ label }}</div><div class="h5 mb-0">{% if value|stringformat:"s"|slice:"-1:" == "%" %}{{ value }}{% else %}{{ value|money:company.currency }}{% endif %}</div></div></div></div>{% endfor %}</div>{% endif %}
+{% for t in tables %}
+<div class="card mb-3">{% if tables|length > 1 %}<div class="card-header small fw-semibold">{{ t.title }}</div>{% endif %}<div class="table-responsive"><table class="table table-sm table-hover mb-0 small"><thead><tr>{% for h in t.headers %}<th{% if not forloop.first %} class="text-end"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in t.rows %}<tr{% if r.bold %} class="fw-semibold table-light"{% endif %}>{% for c in r.cells %}<td{% if forloop.first and r.indent %} style="padding-left:{{ r.indent }}.5rem"{% endif %}{% if not forloop.first %} class="text-end text-nowrap"{% endif %}>{% if forloop.first and r.link %}<a href="{{ r.link }}">{{ c|cell }}</a>{% else %}{{ c|cell }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div></div>
+{% empty %}<p class="text-muted">Nothing to show for this period.</p>{% endfor %}
+{% endblock %}

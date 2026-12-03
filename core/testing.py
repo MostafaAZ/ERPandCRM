@@ -47,12 +47,16 @@ class FoundationTestCase(TestCase):
         c.force_login(self.users[role])
         return c
 
-    def assert_nav_pages_render(self, section_keys=None):
-        """Every menu link each role can see answers 200."""
+    def assert_nav_pages_render(self, section_keys=None, language=None):
+        """Every menu link each role can see answers 200 (``language``: "ar"
+        to check the Arabic, right-to-left interface)."""
+        from django.conf import settings
         from django.urls import reverse
 
         for role, user in self.users.items():
             c = self.client_for(role)
+            if language:
+                c.cookies[settings.LANGUAGE_COOKIE_NAME] = language
             for section in registry.NAV.values():
                 if section_keys and section.key not in section_keys:
                     continue
@@ -60,5 +64,5 @@ class FoundationTestCase(TestCase):
                     if item.roles and not user.has_role(*item.roles):
                         continue
                     url = reverse(item.url_name)
-                    with self.subTest(role=role, url=url):
+                    with self.subTest(role=role, url=url, language=language):
                         self.assertEqual(c.get(url).status_code, 200)

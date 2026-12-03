@@ -1,0 +1,9 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ pl }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Price list {{ pl }} <span class="small text-muted">{{ pl.currency }}</span></h1>
+<div class="card"><table class="table table-sm mb-0 small"><thead><tr><th>Applies to</th><th class="text-end">From quantity</th><th>Rule</th><th>Valid</th></tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.product|default:i.category|default:"All products" }}</td><td class="text-end">{{ i.min_qty|qty }}</td><td>{% if i.kind == "fixed" %}{{ i.value|money:pl.currency }}{% else %}{{ i.value|floatformat:-2 }}% off the sales price{% endif %}</td><td>{{ i.valid_from|date:"d M Y"|default:"" }} – {{ i.valid_to|date:"d M Y"|default:"" }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No rules: products sell at their sales price.</td></tr>{% endfor %}
+</tbody></table></div>
+<a class="btn btn-sm btn-outline-secondary mt-3" href="/sales/pricelists/">Back</a>
+{% endblock %}

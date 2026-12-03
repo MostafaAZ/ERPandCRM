@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ count }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{{ count }}</h1><span class="badge text-bg-secondary">{{ count.get_state_display }}</span>
+{% if manager and count.state == "draft" %}<form method="post" class="ms-auto">{% csrf_token %}<button name="action" value="start" class="btn btn-sm btn-primary">Start now (freeze stock)</button></form>{% endif %}
+{% if manager and count.state != "closed" and count.state != "cancelled" %}<form method="post" {% if count.state != "draft" %}class="ms-auto"{% endif %}>{% csrf_token %}<button name="action" value="cancel" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel the count and lift the freeze?')">Cancel count</button></form>{% endif %}</div>
+<p class="small text-muted">{{ count.get_count_type_display }} · {{ count.warehouse }} · {{ count.get_scope_display }} · {{ count.scheduled_date|date:"d M Y" }} · counter {{ count.assigned_to }}{% if count.accuracy is not None %} · accuracy {{ count.accuracy }}%{% endif %}</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Location</th><th>Product</th><th>Lot</th>{% if not blind %}<th class="text-end">System</th>{% endif %}<th class="text-end">Counted</th>{% if not blind %}<th class="text-end">Variance</th><th class="text-end">Value</th><th>Reason</th>{% endif %}<th>Status</th></tr></thead><tbody>
+{% for l in lines %}<tr><td>{{ l.location }}</td><td>{{ l.product.name }}</td><td>{{ l.lot|default:l.extra_lot_name }}</td>{% if not blind %}<td class="text-end">{{ l.system_qty|qty }}</td>{% endif %}<td class="text-end">{% if l.not_found %}not found{% else %}{{ l.counted_qty|qty }}{% endif %}</td>{% if not blind %}<td class="text-end">{{ l.variance_qty|qty }}</td><td class="text-end">{{ l.variance_value|money }}</td><td>{{ l.reason|default:"" }}</td>{% endif %}<td class="small">{{ l.get_state_display }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

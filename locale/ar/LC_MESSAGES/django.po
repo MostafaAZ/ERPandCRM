@@ -1,0 +1,1164 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 15:11+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#: accounting/hooks.py:22
+msgid "Customer invoices"
+msgstr "فواتير العملاء"
+
+#: accounting/hooks.py:23
+msgid "Vendor bills"
+msgstr "فواتير الموردين"
+
+#: accounting/hooks.py:24 accounting/views.py:217
+msgid "Payments"
+msgstr "المدفوعات"
+
+#: accounting/hooks.py:25 accounting/views_reports.py:56
+msgid "Bank statements"
+msgstr "كشوف الحساب البنكية"
+
+#: accounting/hooks.py:26 accounting/views.py:269
+msgid "Journal entries"
+msgstr "القيود اليومية"
+
+#: accounting/hooks.py:27 reporting/hooks.py:11
+msgid "Financial reports"
+msgstr "التقارير المالية"
+
+#: accounting/hooks.py:28 accounting/views.py:338
+msgid "Chart of accounts"
+msgstr "دليل الحسابات"
+
+#: accounting/hooks.py:29 accounting/views.py:400
+msgid "Journals"
+msgstr "اليوميات"
+
+#: accounting/hooks.py:30 accounting/views.py:419
+msgid "Taxes"
+msgstr "الضرائب"
+
+#: accounting/hooks.py:31 accounting/views.py:437 sales/views.py:289
+msgid "Payment terms"
+msgstr "شروط السداد"
+
+#: accounting/hooks.py:32
+msgid "Accounting settings"
+msgstr "إعدادات المحاسبة"
+
+#: accounting/hooks.py:21
+msgid "Accounting"
+msgstr "المحاسبة"
+
+#: accounting/views.py:49 accounting/views.py:218 accounting/views.py:270
+#: purchase/views.py:36 sales/views.py:46
+msgid "Number"
+msgstr "الرقم"
+
+#: accounting/views.py:50 accounting/views.py:219 accounting/views.py:224
+#: accounting/views.py:272 accounting/views.py:276 accounting/views.py:340
+#: accounting/views.py:343 accounting/views.py:404 inventory/views.py:520
+#: inventory/views.py:599
+msgid "Type"
+msgstr "النوع"
+
+#: accounting/views.py:51 accounting/views.py:220 accounting/views.py:356
+#: inventory/views.py:97
+msgid "Partner"
+msgstr "الشريك"
+
+#: accounting/views.py:51 accounting/views.py:219 accounting/views.py:271
+#: accounting/views.py:354 accounting/views_reports.py:59
+#: inventory/views.py:509 inventory/views.py:600 inventory/views.py:937
+#: sales/views.py:47
+msgid "Date"
+msgstr "التاريخ"
+
+#: accounting/views.py:52
+msgid "Due"
+msgstr "الاستحقاق"
+
+#: accounting/views.py:52 accounting/views.py:221 accounting/views.py:272
+#: inventory/views.py:95 inventory/views.py:510 inventory/views.py:752
+#: inventory/views.py:833 inventory/views.py:936 reporting/services.py:482
+msgid "Reference"
+msgstr "المرجع"
+
+#: accounting/views.py:53 accounting/views.py:222 accounting/views.py:405
+#: purchase/views.py:39 purchase/views.py:237 sales/views.py:49
+#: sales/views.py:246
+msgid "Currency"
+msgstr "العملة"
+
+#: accounting/views.py:54 core/templates/core/table.html:32
+#: purchase/views.py:39 sales/views.py:49
+msgid "Total"
+msgstr "الإجمالي"
+
+#: accounting/views.py:55
+msgid "Amount due"
+msgstr "المبلغ المستحق"
+
+#: accounting/views.py:56 purchase/views.py:40 sales/views.py:50
+msgid "Total (company)"
+msgstr "الإجمالي (عملة الشركة)"
+
+#: accounting/views.py:57 accounting/views.py:60 accounting/views.py:223
+#: accounting/views.py:224 accounting/views.py:273 accounting/views.py:276
+#: inventory/views.py:100 inventory/views.py:101 inventory/views.py:323
+#: inventory/views.py:324 inventory/views.py:603 inventory/views.py:604
+#: inventory/views.py:758 inventory/views.py:759 inventory/views.py:834
+#: inventory/views.py:835 inventory/views.py:939 inventory/views.py:940
+#: planning/views.py:233 planning/views.py:234 purchase/views.py:41
+#: purchase/views.py:48 reporting/services.py:368 reporting/services.py:434
+#: reporting/services.py:483 sales/views.py:51 sales/views.py:58
+msgid "Status"
+msgstr "الحالة"
+
+#: accounting/views.py:58 accounting/views.py:61
+msgid "Payment"
+msgstr "السداد"
+
+#: accounting/views.py:62
+msgid "Overdue"
+msgstr "متأخر"
+
+#: accounting/views.py:65 accounting/views.py:277 accounting/views.py:361
+#: inventory/views.py:513 inventory/views.py:517 inventory/views.py:760
+#: planning/views.py:50 planning/views.py:123 purchase/views.py:51
+#: sales/views.py:61
+msgid "From"
+msgstr "من"
+
+#: accounting/views.py:67 accounting/views.py:278 accounting/views.py:362
+#: inventory/views.py:513 inventory/views.py:519 planning/views.py:51
+#: purchase/views.py:53 sales/views.py:63
+msgid "To"
+msgstr "إلى"
+
+#: accounting/views.py:220 accounting/views.py:271 accounting/views.py:275
+#: accounting/views_reports.py:59 accounting/views_reports.py:63
+msgid "Journal"
+msgstr "اليومية"
+
+#: accounting/views.py:221
+msgid "Method"
+msgstr "الطريقة"
+
+#: accounting/views.py:222 accounting/views.py:273 inventory/views.py:939
+#: planning/views.py:43
+msgid "Amount"
+msgstr "المبلغ"
+
+#: accounting/views.py:339 accounting/views.py:402 inventory/views.py:1012
+msgid "Code"
+msgstr "الرمز"
+
+#: accounting/views.py:339 accounting/views.py:404 accounting/views.py:420
+#: accounting/views.py:438 sales/views.py:245
+msgid "Name"
+msgstr "الاسم"
+
+#: accounting/views.py:340
+msgid "Matching"
+msgstr "المطابقة"
+
+#: accounting/views.py:341
+msgid "Balance"
+msgstr "الرصيد"
+
+#: accounting/views.py:342 accounting/views.py:406 accounting/views.py:425
+#: accounting/views.py:442 inventory/views.py:1013 inventory/views.py:1054
+#: purchase/views.py:241 sales/views.py:248
+msgid "Active"
+msgstr "نشط"
+
+#: accounting/views.py:355
+msgid "Entry"
+msgstr "القيد"
+
+#: accounting/views.py:356
+msgid "Label"
+msgstr "البيان"
+
+#: accounting/views.py:357
+msgid "Debit"
+msgstr "مدين"
+
+#: accounting/views.py:358
+msgid "Credit"
+msgstr "دائن"
+
+#: accounting/views.py:359
+msgid "Matched"
+msgstr "مطابَق"
+
+#: accounting/views.py:353
+#, python-brace-format
+msgid "{acc}"
+msgstr ""
+
+#: accounting/views.py:405 accounting/views.py:423
+msgid "Account"
+msgstr "الحساب"
+
+#: accounting/views.py:422 inventory/views.py:600
+msgid "Scope"
+msgstr "النطاق"
+
+#: accounting/views.py:422
+msgid "Rate %"
+msgstr "النسبة %"
+
+#: accounting/views.py:423
+msgid "In price"
+msgstr "ضمن السعر"
+
+#: accounting/views.py:424
+msgid "Group"
+msgstr "المجموعة"
+
+#: accounting/views.py:424
+msgid "Authority code"
+msgstr "رمز الجهة"
+
+#: accounting/views.py:440
+msgid "Instalments"
+msgstr "الأقساط"
+
+#: accounting/views.py:442
+msgid "Note"
+msgstr "ملاحظة"
+
+#: accounting/views_reports.py:58
+msgid "Statement"
+msgstr "الكشف"
+
+#: accounting/views_reports.py:60
+msgid "Opening"
+msgstr "الافتتاحي"
+
+#: accounting/views_reports.py:60
+msgid "Closing"
+msgstr "الختامي"
+
+#: accounting/views_reports.py:61 planning/views.py:124
+msgid "Lines"
+msgstr "البنود"
+
+#: accounting/views_reports.py:62
+msgid "To match"
+msgstr "للمطابقة"
+
+#: contacts/hooks.py:20
+msgid "All contacts"
+msgstr "كل جهات الاتصال"
+
+#: contacts/hooks.py:21
+msgid "Licences"
+msgstr "التراخيص"
+
+#: contacts/hooks.py:23
+msgid "Business types"
+msgstr "أنواع النشاط"
+
+#: contacts/hooks.py:24
+msgid "Tags"
+msgstr "الوسوم"
+
+#: contacts/hooks.py:25
+msgid "Licence types"
+msgstr "أنواع التراخيص"
+
+#: contacts/hooks.py:19
+msgid "Contacts"
+msgstr "جهات الاتصال"
+
+#: core/hooks.py:47
+msgid "Dashboard"
+msgstr "لوحة المتابعة"
+
+#: core/hooks.py:48
+msgid "Reminders"
+msgstr "التذكيرات"
+
+#: core/hooks.py:49 core/templates/core/base.html:58
+msgid "Notifications"
+msgstr "الإشعارات"
+
+#: core/hooks.py:46
+msgid "Home"
+msgstr "الرئيسية"
+
+#: core/hooks.py:52
+msgid "Users"
+msgstr "المستخدمون"
+
+#: core/hooks.py:53
+msgid "Companies"
+msgstr "الشركات"
+
+#: core/hooks.py:54
+msgid "Business rules"
+msgstr "قواعد العمل"
+
+#: core/hooks.py:55
+msgid "Reference data"
+msgstr "البيانات المرجعية"
+
+#: core/hooks.py:56
+msgid "Exchange rates"
+msgstr "أسعار الصرف"
+
+#: core/hooks.py:58
+msgid "Audit trail"
+msgstr "سجل التدقيق"
+
+#: core/hooks.py:51
+msgid "Settings"
+msgstr "الإعدادات"
+
+#: core/templates/core/base.html:44
+msgid "Search…"
+msgstr "بحث…"
+
+#: core/templates/core/base.html:44 core/templates/core/table.html:17
+msgid "Search"
+msgstr "بحث"
+
+#: core/templates/core/base.html:58
+msgid "See all"
+msgstr "عرض الكل"
+
+#: core/templates/core/base.html:60
+#, python-format
+msgid "%(t)s ago"
+msgstr "منذ %(t)s"
+
+#: core/templates/core/base.html:61
+msgid "You're all caught up."
+msgstr "لا جديد لديك."
+
+#: core/templates/core/base.html:67
+msgid "My profile"
+msgstr "ملفي الشخصي"
+
+#: core/templates/core/base.html:69
+msgid "Log out"
+msgstr "تسجيل الخروج"
+
+#: core/templates/core/table.html:19
+msgid "all"
+msgstr "الكل"
+
+#: core/templates/core/table.html:23
+msgid "Filter"
+msgstr "تصفية"
+
+#: core/templates/core/table.html:30
+msgid "Nothing here yet."
+msgstr "لا توجد بيانات بعد."
+
+#: core/templates/core/table.html:36
+#, python-format
+msgid "Page %(n)s of %(total)s"
+msgstr "صفحة %(n)s من %(total)s"
+
+#: inventory/hooks.py:61
+msgid "Overview"
+msgstr "نظرة عامة"
+
+#: inventory/hooks.py:62
+msgid "Receipts"
+msgstr "الاستلامات"
+
+#: inventory/hooks.py:63
+msgid "Deliveries"
+msgstr "التسليمات"
+
+#: inventory/hooks.py:64
+msgid "Internal transfers"
+msgstr "التحويلات الداخلية"
+
+#: inventory/hooks.py:65
+msgid "Returns"
+msgstr "المرتجعات"
+
+#: inventory/hooks.py:66 inventory/views.py:314
+msgid "Quality checks"
+msgstr "فحوصات الجودة"
+
+#: inventory/hooks.py:67 inventory/views.py:1054
+msgid "Stock"
+msgstr "المخزون"
+
+#: inventory/hooks.py:68 inventory/views.py:412 inventory/views.py:832
+msgid "Lots"
+msgstr "التشغيلات"
+
+#: inventory/hooks.py:69 inventory/views.py:318 inventory/views.py:367
+#: inventory/views.py:416 inventory/views.py:571 reporting/services.py:367
+#: reporting/services.py:433
+msgid "Expiry"
+msgstr "الصلاحية"
+
+#: inventory/hooks.py:70 inventory/views.py:508
+msgid "Moves history"
+msgstr "سجل الحركات"
+
+#: inventory/hooks.py:71
+msgid "Counts"
+msgstr "الجرد"
+
+#: inventory/hooks.py:72 inventory/views.py:751 reporting/services.py:481
+msgid "Write-offs"
+msgstr "الإعدامات"
+
+#: inventory/hooks.py:73
+msgid "Approvals"
+msgstr "الموافقات"
+
+#: inventory/hooks.py:74 inventory/views.py:830
+msgid "Recalls"
+msgstr "الاستدعاءات"
+
+#: inventory/hooks.py:75
+msgid "Valuation"
+msgstr "التقييم"
+
+#: inventory/hooks.py:76 inventory/views.py:935
+msgid "Landed costs"
+msgstr "تكاليف الاستيراد"
+
+#: inventory/hooks.py:77 reporting/services.py:437
+msgid "Stock ageing"
+msgstr "أعمار المخزون"
+
+#: inventory/hooks.py:78 inventory/views.py:1010
+msgid "Warehouses"
+msgstr "المستودعات"
+
+#: inventory/hooks.py:79 inventory/views.py:1050
+msgid "Locations"
+msgstr "المواقع"
+
+#: inventory/hooks.py:60
+msgid "Inventory"
+msgstr "المخزون"
+
+#: inventory/views.py:96 inventory/views.py:316 inventory/views.py:325
+msgid "Kind"
+msgstr "النوع"
+
+#: inventory/views.py:96 inventory/views.py:102 inventory/views.py:376
+#: inventory/views.py:599 inventory/views.py:1011 inventory/views.py:1056
+msgid "Warehouse"
+msgstr "المستودع"
+
+#: inventory/views.py:98
+msgid "Scheduled"
+msgstr "الموعد"
+
+#: inventory/views.py:99
+msgid "Source document"
+msgstr "المستند المصدر"
+
+#: inventory/views.py:103
+msgid "Late only"
+msgstr "المتأخر فقط"
+
+#: inventory/views.py:315
+msgid "Check"
+msgstr "الفحص"
+
+#: inventory/views.py:317 inventory/views.py:365 inventory/views.py:414
+#: inventory/views.py:511 inventory/views.py:570 inventory/views.py:753
+#: inventory/views.py:832 inventory/views.py:917 planning/views.py:40
+#: planning/views.py:48 purchase/views.py:234 reporting/services.py:367
+#: reporting/services.py:373 reporting/services.py:380
+#: reporting/services.py:428 reporting/services.py:433
+#: reporting/services.py:482
+msgid "Product"
+msgstr "المنتج"
+
+#: inventory/views.py:317 inventory/views.py:366 inventory/views.py:413
+#: inventory/views.py:512 inventory/views.py:569 inventory/views.py:753
+#: reporting/services.py:367 reporting/services.py:433
+#: reporting/services.py:482
+msgid "Lot"
+msgstr "التشغيلة"
+
+#: inventory/views.py:319 inventory/views.py:514 inventory/views.py:754
+#: inventory/views.py:921 planning/views.py:42 reporting/services.py:482
+msgid "Quantity"
+msgstr "الكمية"
+
+#: inventory/views.py:320
+msgid "Transfer"
+msgstr "التحويل"
+
+#: inventory/views.py:321
+msgid "Low shelf life"
+msgstr "صلاحية متبقية قصيرة"
+
+#: inventory/views.py:322
+msgid "Arrived"
+msgstr "تاريخ الوصول"
+
+#: inventory/views.py:368 inventory/views.py:1051
+msgid "Location"
+msgstr "الموقع"
+
+#: inventory/views.py:369 inventory/views.py:418 inventory/views.py:573
+#: reporting/services.py:367 reporting/services.py:373
+#: reporting/services.py:428 reporting/services.py:433
+msgid "On hand"
+msgstr "المتاح فعليًا"
+
+#: inventory/views.py:370
+msgid "Reserved"
+msgstr "المحجوز"
+
+#: inventory/views.py:371
+msgid "Unit"
+msgstr "الوحدة"
+
+#: inventory/views.py:372 inventory/views.py:1053
+msgid "Quarantine"
+msgstr "الحجر"
+
+#: inventory/views.py:373 inventory/views.py:419 inventory/views.py:421
+msgid "Hold"
+msgstr "الإيقاف"
+
+#: inventory/views.py:378 inventory/views.py:919 planning/views.py:124
+msgid "Category"
+msgstr "الفئة"
+
+#: inventory/views.py:381
+msgid "Cold chain only"
+msgstr "سلسلة التبريد فقط"
+
+#: inventory/views.py:383
+msgid "Quarantine only"
+msgstr "الحجر فقط"
+
+#: inventory/views.py:385
+msgid "Expiring by"
+msgstr "تنتهي صلاحيته قبل"
+
+#: inventory/views.py:364
+msgid "Stock on hand"
+msgstr "المخزون المتاح"
+
+#: inventory/views.py:415
+msgid "Manufactured"
+msgstr "تاريخ الإنتاج"
+
+#: inventory/views.py:417 inventory/views.py:572 reporting/services.py:367
+#: reporting/services.py:433
+msgid "Days left"
+msgstr "الأيام المتبقية"
+
+#: inventory/views.py:422
+msgid "Include empty lots"
+msgstr "إظهار التشغيلات الفارغة"
+
+#: inventory/views.py:515 inventory/views.py:757 planning/views.py:122
+msgid "By"
+msgstr "بواسطة"
+
+#: inventory/views.py:574 inventory/views.py:755
+msgid "Value at cost"
+msgstr "القيمة بالتكلفة"
+
+#: inventory/views.py:575
+msgid "Near expiry since"
+msgstr "قريب الانتهاء منذ"
+
+#: inventory/views.py:576
+msgid "Last action"
+msgstr "آخر إجراء"
+
+#: inventory/views.py:577
+msgid "Escalated"
+msgstr "مُصعَّد"
+
+#: inventory/views.py:578
+msgid "Show"
+msgstr "عرض"
+
+#: inventory/views.py:568
+msgid "Expiry monitoring"
+msgstr "متابعة الصلاحية"
+
+#: inventory/views.py:598
+msgid "Count"
+msgstr "الجرد"
+
+#: inventory/views.py:601
+msgid "Counter"
+msgstr "القائم بالجرد"
+
+#: inventory/views.py:601
+msgid "Accuracy"
+msgstr "الدقة"
+
+#: inventory/views.py:602
+msgid "Adjusted value"
+msgstr "قيمة التسوية"
+
+#: inventory/views.py:597
+msgid "Stock counts"
+msgstr "عمليات الجرد"
+
+#: inventory/views.py:754 reporting/services.py:482
+msgid "Reason"
+msgstr "السبب"
+
+#: inventory/views.py:756 reporting/services.py:456
+msgid "Disposal cost"
+msgstr "تكلفة الإعدام"
+
+#: inventory/views.py:757 reporting/services.py:482
+msgid "Requested"
+msgstr "تاريخ الطلب"
+
+#: inventory/views.py:831
+msgid "Recall"
+msgstr "الاستدعاء"
+
+#: inventory/views.py:833 purchase/views.py:38 sales/views.py:48
+msgid "Source"
+msgstr "المصدر"
+
+#: inventory/views.py:834
+msgid "Opened"
+msgstr "تاريخ الفتح"
+
+#: inventory/views.py:920
+msgid "Costing"
+msgstr "طريقة التكلفة"
+
+#: inventory/views.py:922
+msgid "Unit cost"
+msgstr "تكلفة الوحدة"
+
+#: inventory/views.py:923 planning/views.py:231
+msgid "Value"
+msgstr "القيمة"
+
+#: inventory/views.py:924
+msgid "Valuation at"
+msgstr "التقييم في"
+
+#: inventory/views.py:916
+msgid "Stock valuation"
+msgstr "تقييم المخزون"
+
+#: inventory/views.py:937 purchase/views.py:37 purchase/views.py:49
+#: purchase/views.py:236 purchase/views.py:242 purchase/views.py:300
+msgid "Vendor"
+msgstr "المورد"
+
+#: inventory/views.py:938
+msgid "Document"
+msgstr "المستند"
+
+#: inventory/views.py:938
+msgid "Split"
+msgstr "طريقة التوزيع"
+
+#: inventory/views.py:1012 planning/views.py:41 planning/views.py:47
+msgid "Region"
+msgstr "المنطقة"
+
+#: inventory/views.py:1012
+msgid "Address"
+msgstr "العنوان"
+
+#: inventory/views.py:1052 inventory/views.py:1055
+msgid "Usage"
+msgstr "الاستخدام"
+
+#: inventory/views.py:1052
+msgid "Storage"
+msgstr "التخزين"
+
+#: inventory/views.py:1053
+msgid "Capacity"
+msgstr "السعة"
+
+#: planning/hooks.py:27 planning/views.py:38
+msgid "Sales history"
+msgstr "سجل المبيعات"
+
+#: planning/hooks.py:28 planning/views.py:120
+msgid "Demand forecasts"
+msgstr "توقعات الطلب"
+
+#: planning/hooks.py:29 reporting/hooks.py:13 reporting/services.py:320
+msgid "Forecast accuracy"
+msgstr "دقة التوقعات"
+
+#: planning/hooks.py:30 planning/views.py:227
+msgid "Purchase plans"
+msgstr "خطط الشراء"
+
+#: planning/hooks.py:26 purchase/hooks.py:39
+msgid "Purchase"
+msgstr "المشتريات"
+
+#: planning/views.py:40
+msgid "Month"
+msgstr "الشهر"
+
+#: planning/views.py:41 sales/views.py:47 sales/views.py:288
+msgid "Customer"
+msgstr "العميل"
+
+#: planning/views.py:42
+msgid "Order"
+msgstr "الطلب"
+
+#: planning/views.py:44
+msgid "Import"
+msgstr "الاستيراد"
+
+#: planning/views.py:121 planning/views.py:229 reporting/services.py:380
+msgid "Forecast"
+msgstr "التوقع"
+
+#: planning/views.py:122 planning/views.py:230
+msgid "Created"
+msgstr "تاريخ الإنشاء"
+
+#: planning/views.py:123
+msgid "Months"
+msgstr "الأشهر"
+
+#: planning/views.py:228
+msgid "Plan"
+msgstr "الخطة"
+
+#: planning/views.py:228 reporting/templates/reporting/dashboard.html:11
+msgid "Period"
+msgstr "الفترة"
+
+#: planning/views.py:230
+msgid "Prepared by"
+msgstr "أعدّها"
+
+#: planning/views.py:232
+msgid "MOQ surplus"
+msgstr "فائض الحد الأدنى للطلب"
+
+#: products/hooks.py:13 products/hooks.py:12
+msgid "Products"
+msgstr "المنتجات"
+
+#: products/hooks.py:14
+msgid "Registrations"
+msgstr "التسجيلات"
+
+#: products/hooks.py:15
+msgid "Categories"
+msgstr "الفئات"
+
+#: products/hooks.py:16
+msgid "Dosage forms"
+msgstr "الأشكال الصيدلانية"
+
+#: purchase/hooks.py:40
+msgid "Requests for quotation"
+msgstr "طلبات عروض الأسعار"
+
+#: purchase/hooks.py:41
+msgid "Purchase orders"
+msgstr "أوامر الشراء"
+
+#: purchase/hooks.py:42 sales/hooks.py:48
+msgid "To approve"
+msgstr "بانتظار الموافقة"
+
+#: purchase/hooks.py:43
+msgid "To bill"
+msgstr "بانتظار الفوترة"
+
+#: purchase/hooks.py:44 purchase/views.py:233
+msgid "Vendor prices"
+msgstr "أسعار الموردين"
+
+#: purchase/hooks.py:45 purchase/views.py:299
+msgid "Vendors"
+msgstr "الموردون"
+
+#: purchase/hooks.py:46
+msgid "Purchase analysis"
+msgstr "تحليل المشتريات"
+
+#: purchase/views.py:37
+msgid "Order date"
+msgstr "تاريخ الطلب"
+
+#: purchase/views.py:38
+msgid "Expected"
+msgstr "التاريخ المتوقع"
+
+#: purchase/views.py:69 purchase/views.py:85
+msgid "Received"
+msgstr "المستلَم"
+
+#: purchase/views.py:70
+msgid "Billed"
+msgstr "المفوتَر"
+
+#: purchase/views.py:236
+msgid "Vendor code"
+msgstr "رمز المورد"
+
+#: purchase/views.py:237
+msgid "Price"
+msgstr "السعر"
+
+#: purchase/views.py:238
+msgid "MOQ"
+msgstr "الحد الأدنى للطلب"
+
+#: purchase/views.py:238
+msgid "Multiple"
+msgstr "مضاعف الطلب"
+
+#: purchase/views.py:239
+msgid "Lead time (days)"
+msgstr "مدة التوريد (أيام)"
+
+#: purchase/views.py:240
+msgid "Valid to"
+msgstr "سارٍ حتى"
+
+#: purchase/views.py:240
+msgid "Priority"
+msgstr "الأولوية"
+
+#: purchase/views.py:301
+msgid "Country"
+msgstr "الدولة"
+
+#: purchase/views.py:301
+msgid "Products priced"
+msgstr "المنتجات المسعّرة"
+
+#: purchase/views.py:302
+msgid "Orders (12 months)"
+msgstr "الطلبات (12 شهرًا)"
+
+#: purchase/views.py:303
+msgid "Value (12 months)"
+msgstr "القيمة (12 شهرًا)"
+
+#: purchase/views.py:304
+msgid "On time %"
+msgstr "نسبة الالتزام بالموعد %"
+
+#: purchase/views.py:306
+msgid "Average lead time (days)"
+msgstr "متوسط مدة التوريد (أيام)"
+
+#: reporting/hooks.py:8 reporting/services.py:383
+msgid "Executive briefing"
+msgstr "الموجز التنفيذي"
+
+#: reporting/hooks.py:9 reporting/services.py:440
+msgid "Stock health"
+msgstr "صحة المخزون"
+
+#: reporting/hooks.py:10 reporting/services.py:487
+msgid "Write-offs and recovery"
+msgstr "الإعدامات والاسترداد"
+
+#: reporting/hooks.py:7
+msgid "Reporting"
+msgstr "التقارير"
+
+#: reporting/services.py:24
+msgid "Last 30 days"
+msgstr "آخر 30 يومًا"
+
+#: reporting/services.py:24
+msgid "Last 90 days"
+msgstr "آخر 90 يومًا"
+
+#: reporting/services.py:24
+msgid "Last 6 months"
+msgstr "آخر 6 أشهر"
+
+#: reporting/services.py:25
+msgid "Last 12 months"
+msgstr "آخر 12 شهرًا"
+
+#: reporting/services.py:302 sales/hooks.py:45
+msgid "Sales"
+msgstr "المبيعات"
+
+#: reporting/services.py:303
+msgid "Gross margin"
+msgstr "هامش الربح الإجمالي"
+
+#: reporting/services.py:304 reporting/services.py:403
+msgid "Stock value"
+msgstr "قيمة المخزون"
+
+#: reporting/services.py:305 reporting/services.py:404
+msgid "Value at risk"
+msgstr "القيمة المعرّضة للخطر"
+
+#: reporting/services.py:309 reporting/services.py:368
+#: reporting/services.py:405 reporting/services.py:434
+msgid "Projected unsold"
+msgstr "غير المباع المتوقع"
+
+#: reporting/services.py:312 reporting/services.py:455
+msgid "Write-off value"
+msgstr "قيمة الإعدام"
+
+#: reporting/services.py:314 reporting/services.py:457
+msgid "Recovered value"
+msgstr "القيمة المستردة"
+
+#: reporting/services.py:315 reporting/services.py:458
+msgid "Recovered share"
+msgstr "نسبة الاسترداد"
+
+#: reporting/services.py:317
+msgid "Sell-through"
+msgstr "معدل التصريف"
+
+#: reporting/services.py:319 reporting/services.py:374
+#: reporting/services.py:418 reporting/services.py:429
+msgid "Days of cover"
+msgstr "أيام التغطية"
+
+#: reporting/services.py:322
+msgid "Overdue receivables"
+msgstr "المستحقات المتأخرة"
+
+#: reporting/services.py:366 reporting/services.py:432
+msgid "Value at risk by lot"
+msgstr "القيمة المعرّضة للخطر حسب التشغيلة"
+
+#: reporting/services.py:372
+msgid "Slowest-moving stock"
+msgstr "المخزون الأبطأ حركة"
+
+#: reporting/services.py:373
+msgid "Sold"
+msgstr "المباع"
+
+#: reporting/services.py:373 reporting/services.py:429
+msgid "Sell-through %"
+msgstr "معدل التصريف %"
+
+#: reporting/services.py:379
+msgid "Forecast accuracy by product"
+msgstr "دقة التوقعات حسب المنتج"
+
+#: reporting/services.py:380
+msgid "Actual"
+msgstr "الفعلي"
+
+#: reporting/services.py:380
+msgid "Error %"
+msgstr "الخطأ %"
+
+#: reporting/services.py:406
+msgid "Products with no sales"
+msgstr "منتجات بلا مبيعات"
+
+#: reporting/services.py:408
+msgid "Over a year of cover"
+msgstr "تغطية تزيد على سنة"
+
+#: reporting/services.py:427
+msgid "Stock health by product"
+msgstr "صحة المخزون حسب المنتج"
+
+#: reporting/services.py:428
+msgid "SKU"
+msgstr "رمز الصنف"
+
+#: reporting/services.py:437
+msgid "Age"
+msgstr "العمر"
+
+#: reporting/services.py:459
+msgid "Awaiting disposal"
+msgstr "بانتظار الإعدام"
+
+#: reporting/services.py:483
+msgid "Disposal certificate"
+msgstr "شهادة الإعدام"
+
+#: reporting/story.py:12
+msgid "Chief Executive"
+msgstr "الرئيس التنفيذي"
+
+#: reporting/story.py:12
+msgid "Finance"
+msgstr "المالية"
+
+#: reporting/story.py:13
+msgid "General Manager"
+msgstr "المدير العام"
+
+#: reporting/templates/reporting/dashboard.html:12
+msgid "Written for"
+msgstr "مكتوب لـ"
+
+#: reporting/templates/reporting/dashboard.html:12
+msgid "For:"
+msgstr "لـ:"
+
+#: reporting/templates/reporting/dashboard.html:21
+msgid "Needs action"
+msgstr "يتطلب إجراء"
+
+#: reporting/templates/reporting/dashboard.html:21
+msgid "Watch"
+msgstr "للمتابعة"
+
+#: reporting/templates/reporting/dashboard.html:27
+msgid "Analysis"
+msgstr "التحليل"
+
+#: reporting/templates/reporting/dashboard.html:28
+msgid "Written by Claude"
+msgstr "كتبه Claude"
+
+#: reporting/templates/reporting/dashboard.html:28
+msgid "Built-in analysis"
+msgstr "التحليل المدمج"
+
+#: reporting/templates/reporting/dashboard.html:29
+msgid "Ask Claude for a deeper analysis"
+msgstr "اطلب من Claude تحليلًا أعمق"
+
+#: reporting/templates/reporting/dashboard.html:30
+msgid "AI analysis is off: no Anthropic API key is configured."
+msgstr "تحليل الذكاء الاصطناعي غير مفعّل: لم يُضبط مفتاح Anthropic API."
+
+#: reporting/templates/reporting/dashboard.html:33
+msgid "Findings"
+msgstr "النتائج"
+
+#: reporting/templates/reporting/dashboard.html:34
+msgid "Impact"
+msgstr "الأثر"
+
+#: reporting/templates/reporting/dashboard.html:35
+msgid "Recommendations"
+msgstr "التوصيات"
+
+#: reporting/templates/reporting/dashboard.html:35
+msgid "Basis:"
+msgstr "الأساس:"
+
+#: reporting/templates/reporting/dashboard.html:36
+msgid "Risks"
+msgstr "المخاطر"
+
+#: reporting/templates/reporting/dashboard.html:47
+msgid "No data."
+msgstr "لا توجد بيانات."
+
+#: sales/hooks.py:46
+msgid "Quotations"
+msgstr "عروض الأسعار"
+
+#: sales/hooks.py:47
+msgid "Sales orders"
+msgstr "أوامر البيع"
+
+#: sales/hooks.py:49
+msgid "To invoice"
+msgstr "بانتظار الفوترة"
+
+#: sales/hooks.py:50 sales/views.py:244
+msgid "Price lists"
+msgstr "قوائم الأسعار"
+
+#: sales/hooks.py:51 sales/views.py:287
+msgid "Customer terms"
+msgstr "شروط العملاء"
+
+#: sales/hooks.py:52
+msgid "Sales analysis"
+msgstr "تحليل المبيعات"
+
+#: sales/views.py:48 sales/views.py:59
+msgid "Salesperson"
+msgstr "مندوب المبيعات"
+
+#: sales/views.py:73
+msgid "Valid until"
+msgstr "صالح حتى"
+
+#: sales/views.py:80 sales/views.py:98
+msgid "Delivery"
+msgstr "التسليم"
+
+#: sales/views.py:81
+msgid "Invoicing"
+msgstr "الفوترة"
+
+#: sales/views.py:89
+msgid "Reasons"
+msgstr "الأسباب"
+
+#: sales/views.py:246
+msgid "Rules"
+msgstr "القواعد"
+
+#: sales/views.py:247
+msgid "Customers"
+msgstr "العملاء"
+
+#: sales/views.py:248
+msgid "Notes"
+msgstr "ملاحظات"
+
+#: sales/views.py:289
+msgid "Price list"
+msgstr "قائمة الأسعار"
+
+#: sales/views.py:290
+msgid "Credit limit"
+msgstr "حد الائتمان"
+
+#: sales/views.py:291
+msgid "Open (receivable + orders)"
+msgstr "المفتوح (المستحقات + الطلبات)"
+
+#: sales/views.py:292 sales/views.py:294
+msgid "Credit hold"
+msgstr "إيقاف ائتماني"
+
+#: sales/views.py:293
+msgid "Min. shelf life (days)"
+msgstr "أدنى صلاحية متبقية (أيام)"

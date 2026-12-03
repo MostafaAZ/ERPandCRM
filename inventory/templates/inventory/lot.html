@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Lot {{ lot }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Lot {{ lot }} <span class="text-muted fs-6">{{ lot.product.name }}</span></h1>
+  {% if lot.hold != "ok" %}<span class="badge text-bg-danger">{{ lot.get_hold_display }}</span>{% endif %}
+  {% if lot.is_expired %}<span class="badge text-bg-danger">Expired</span>{% elif near %}<span class="badge text-bg-warning">Near expiry</span>{% endif %}
+  <div class="ms-auto d-flex gap-2">
+    {% if can_offer %}<a class="btn btn-sm btn-primary" href="/inventory/lots/{{ lot.pk }}/offer/"><i class="bi bi-person-check me-1"></i>Offer to a customer</a>{% endif %}
+    {% if can_scrap and lot.qty_on_hand %}<a class="btn btn-sm btn-outline-danger" href="/inventory/scraps/new/?lot={{ lot.pk }}"><i class="bi bi-trash me-1"></i>Request write-off</a>{% endif %}
+    {% if can_hold and lot.hold != "recalled" %}<form method="post" action="/inventory/lots/{{ lot.pk }}/hold/" class="d-flex gap-1">{% csrf_token %}{% if lot.hold == "ok" %}<input name="reason" class="form-control form-control-sm" placeholder="Reason to block"><button class="btn btn-sm btn-outline-warning">Block</button>{% else %}<button class="btn btn-sm btn-outline-success">Unblock</button>{% endif %}</form>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+<div class="col-lg-4"><div class="card"><div class="card-body small"><dl class="row mb-0">
+<dt class="col-6">Manufactured</dt><dd class="col-6">{{ lot.manufacture_date|date:"d M Y"|default:"—" }}</dd>
+<dt class="col-6">Expiry</dt><dd class="col-6">{{ lot.expiry_date|date:"d M Y"|default:"—" }}{% if lot.days_to_expiry is not None %} ({{ lot.days_to_expiry }} d){% endif %}</dd>
+<dt class="col-6">Shelf life left</dt><dd class="col-6">{% if lot.shelf_life_pct is not None %}{{ lot.shelf_life_pct }}%{% else %}—{% endif %}</dd>
+<dt class="col-6">On hand</dt><dd class="col-6">{{ lot.qty_on_hand|qty }} {{ lot.product.uom }}</dd>
+<dt class="col-6">Sellable now</dt><dd class="col-6">{{ lot.qty_sellable|qty }}</dd>
+<dt class="col-6">Vendor</dt><dd class="col-6">{{ lot.vendor|default:"—" }}</dd>
+<dt class="col-6">Avg monthly sales</dt><dd class="col-6">{{ avg_sales|floatformat:1 }}</dd>
+{% if unsold is not None %}<dt class="col-6">Projected unsold</dt><dd class="col-6 {% if unsold %}text-danger fw-semibold{% endif %}">{{ unsold|qty }}</dd>{% endif %}
+{% if lot.hold_reason %}<dt class="col-6">Hold reason</dt><dd class="col-6">{{ lot.hold_reason }}</dd>{% endif %}
+</dl></div></div>
+<h2 class="h6 mt-3">Where it is</h2><div class="card"><ul class="list-group list-group-flush">{% for q in trace.on_hand %}<li class="list-group-item d-flex small">{{ q.location }}<span class="ms-auto">{{ q.quantity|qty }}{% if q.reserved %} ({{ q.reserved|qty }} reserved){% endif %}</span></li>{% empty %}<li class="list-group-item small text-muted">No stock.</li>{% endfor %}</ul></div>
+</div>
+<div class="col-lg-8">
+<h2 class="h6">Traceability: where it came from</h2>
+<div class="card mb-3"><ul class="list-group list-group-flush">
+{% for ln in trace.receipts %}<li class="list-group-item small">{{ ln.date|date:"d M Y" }} · received {{ ln.quantity|qty }} on {% if ln.move.picking %}<a href="{{ ln.move.picking.get_absolute_url }}">{{ ln.move.picking }}</a> from {{ ln.move.picking.partner|default:"—" }} ({{ ln.move.picking.origin|default:"no source document" }}){% else %}{{ ln.reference }}{% endif %}</li>{% empty %}<li class="list-group-item small text-muted">No vendor receipt recorded (opening stock or count).</li>{% endfor %}
+{% for c in trace.checks %}<li class="list-group-item small"><a href="{{ c.get_absolute_url }}">{{ c }}</a>: {{ c.get_state_display }}{% if c.inspected_by %} by {{ c.inspected_by }}{% endif %}</li>{% endfor %}
+</ul></div>
+<h2 class="h6">Traceability: where it went</h2>
+<div class="card mb-3"><table class="table table-sm mb-0"><thead><tr><th>Customer</th><th class="text-end">Delivered</th><th class="text-end">Returned</th><th>Deliveries</th></tr></thead><tbody>
+{% for p, v in trace.customers %}<tr><td>{{ p|default:"—" }}</td><td class="text-end">{{ v.delivered|qty }}</td><td class="text-end">{{ v.returned|qty }}</td><td class="small">{{ v.refs|join:", " }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted small">Not delivered to any customer.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2 class="h6">All moves</h2>
+<div class="card mb-3"><table class="table table-sm mb-0"><tbody>{% for ln in trace.lines %}<tr class="small"><td>{{ ln.date|date:"d M Y H:i" }}</td><td>{{ ln.move.reference }}</td><td>{{ ln.location_src }} → {{ ln.location_dest }}</td><td class="text-end">{{ ln.quantity|qty }}</td></tr>{% endfor %}</tbody></table></div>
+{% if offers %}<h2 class="h6">Offers to customers</h2><div class="card mb-3"><table class="table table-sm mb-0"><tbody>{% for o in offers %}<tr class="small"><td>{{ o.offered_at|date:"d M Y" }}</td><td>{{ o.customer }}</td><td class="text-end">{{ o.quantity|qty }}</td><td>{{ o.get_outcome_display }}</td><td>{{ o.note }}</td><td>{% if o.outcome == "pending" %}<form method="post" action="/inventory/offers/{{ o.pk }}/" class="d-flex gap-1">{% csrf_token %}<button name="outcome" value="accepted" class="btn btn-sm btn-outline-success">Accepted</button><button name="outcome" value="declined" class="btn btn-sm btn-outline-secondary">Declined</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% if alerts %}<h2 class="h6">Alerts</h2><ul class="small">{% for a in alerts %}<li>{{ a.raised_on|date:"d M Y" }}: {{ a.get_kind_display }} ({{ a.get_state_display }})</li>{% endfor %}</ul>{% endif %}
+{% if scraps or recalls %}<h2 class="h6">Write-offs and recalls</h2><ul class="small">{% for s in scraps %}<li><a href="{{ s.get_absolute_url }}">{{ s }}</a> {{ s.quantity|qty }} – {{ s.get_state_display }}</li>{% endfor %}{% for r in recalls %}<li><a href="{{ r.get_absolute_url }}">{{ r }}</a> – {{ r.get_state_display }}</li>{% endfor %}</ul>{% endif %}
+</div></div>
+{% endblock %}

@@ -36,6 +36,11 @@ class ProductCategory(models.Model):
     is_expiring = models.BooleanField(
         default=True, help_text="Products expire, so stock is tracked by lot and expiry date.")
     is_active = models.BooleanField(default=True)
+    # Added by the ERP (stock valuation). Additive: default FIFO.
+    FIFO, AVERAGE = "fifo", "average"
+    COST_METHODS = [(FIFO, "First in, first out (FIFO)"), (AVERAGE, "Average cost")]
+    cost_method = models.CharField(max_length=8, choices=COST_METHODS, default=FIFO,
+                                   help_text="How stock of this category is valued")
 
     class Meta:
         ordering = ["name"]

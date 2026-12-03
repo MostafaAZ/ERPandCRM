@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ plan }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Purchase plan {{ plan }}</h1>
+  <span class="badge text-bg-secondary">{{ plan.get_state_display }}</span>
+  <span class="small text-muted">{{ plan.period_label }} · from <a href="{{ plan.forecast.get_absolute_url }}">{{ plan.forecast }}</a> · {{ plan.prepared_by }}</span>
+  <div class="ms-auto d-flex gap-1">
+    <a class="btn btn-sm btn-outline-secondary" href="?export=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    {% if editable %}<form method="post">{% csrf_token %}<button name="action" value="submit" class="btn btn-sm btn-primary">Submit to General Manager</button></form>{% endif %}
+  </div>
+</div>
+<div class="row g-3 mb-3">
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Plan value</div><div class="h5 mb-0">{{ plan.total_value|money:company.currency }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">MOQ surplus value</div><div class="h5 mb-0">{{ plan.total_surplus_value|money:company.currency }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Lines at expiry risk</div><div class="h5 mb-0{% if at_risk %} text-danger{% endif %}">{{ at_risk|length }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Decision</div><div class="small">{% if plan.approved_by %}{{ plan.approved_by }}, {{ plan.approved_at|date:"d M Y" }}{% else %}—{% endif %}{% if plan.decision_comment %}<br>{{ plan.decision_comment }}{% endif %}</div></div></div></div>
+</div>
+{% if at_risk %}<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>At the forecast rate, part of {% for ln in at_risk %}{{ ln.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %} would still be in stock when it expires, mostly because of the vendor's minimum order.</div>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><div class="table-responsive"><table class="table table-sm mb-0 small align-middle"><thead><tr>
+<th>Product</th><th>Vendor</th><th class="text-end" title="Demand over lead time and cover">Demand</th><th class="text-end">Safety</th><th class="text-end" title="Stock that will sell before near expiry">Usable</th><th class="text-end" title="Stock that reaches near expiry first">Excl.</th><th class="text-end">On order</th><th class="text-end">Need</th><th class="text-end">MOQ</th><th class="text-end">Rounded</th><th class="text-end">Surplus</th><th class="text-end">Left at expiry</th><th class="text-end">Final</th><th class="text-end">Value</th><th>Status</th></tr></thead><tbody>
+{% for ln in lines %}<tr{% if ln.at_risk %} class="table-warning"{% endif %}>
+<td>{{ ln.product.name }}{% if ln.product.is_cold_chain %} <i class="bi bi-snow text-info"></i>{% endif %}</td>
+<td>{% if ln.vendor %}{{ ln.vendor }}{% else %}<span class="text-danger">no vendor price</span>{% endif %}<div class="text-muted">{{ ln.lead_time_days }} d</div></td>
+<td class="text-end">{{ ln.forecast_qty|qty }}</td><td class="text-end">{{ ln.safety_stock|qty }}</td><td class="text-end">{{ ln.usable_stock|qty }}</td><td class="text-end">{{ ln.excluded_stock|qty }}</td><td class="text-end">{{ ln.open_po_qty|qty }}</td><td class="text-end">{{ ln.recommended_qty|qty }}</td><td class="text-end">{{ ln.moq|qty }}</td><td class="text-end">{{ ln.rounded_qty|qty }}</td>
+<td class="text-end">{% if ln.moq_surplus_qty %}{{ ln.moq_surplus_qty|qty }}<div class="text-muted">{{ ln.moq_surplus_value|money }}</div>{% endif %}</td>
+<td class="text-end">{{ ln.projected_left_at_expiry|qty }}</td>
+<td class="text-end">{% if editable and plan.state == "draft" or editable and ln.state == "returned" %}
+<div class="d-flex gap-1 justify-content-end"><input name="qty_{{ ln.pk }}" value="{{ ln.final_qty|qty|cut:',' }}" class="form-control form-control-sm text-end" style="width:6rem"><input name="reason_{{ ln.pk }}" value="{{ ln.override_reason }}" placeholder="Reason if changed" class="form-control form-control-sm" style="width:9rem"><button name="action" value="override-{{ ln.pk }}" class="btn btn-sm btn-outline-primary">Set</button></div>
+{% else %}<strong>{{ ln.final_qty|qty }}</strong>{% if ln.override_reason %}<div class="text-muted">{{ ln.override_reason }}</div>{% endif %}{% endif %}</td>
+<td class="text-end">{{ ln.line_value|money }}</td>
+<td>{% if can_decide and plan.state == "submitted" %}<select name="state_{{ ln.pk }}" class="form-select form-select-sm">{% for v, l in line_states %}{% if v != "pending" %}<option value="{{ v }}">{{ l }}</option>{% endif %}{% endfor %}</select><input name="comment_{{ ln.pk }}" class="form-control form-control-sm mt-1" placeholder="Comment">
+{% else %}<span class="badge text-bg-light">{{ ln.get_state_display }}</span>{% if ln.gm_comment %}<div class="text-muted">{{ ln.gm_comment }}</div>{% endif %}{% if ln.purchase_line %}<div><a href="{{ ln.purchase_line.order.get_absolute_url }}">{{ ln.purchase_line.order }}</a></div>{% endif %}{% endif %}</td>
+</tr>{% endfor %}
+</tbody></table></div></div>
+{% if can_decide and plan.state == "submitted" %}<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-end"><div class="flex-grow-1"><label class="form-label small mb-1">Overall comment</label><input name="comment" class="form-control form-control-sm"></div><button name="action" value="decide" class="btn btn-sm btn-success">Record decision</button><span class="small text-muted">Lines sent back or rejected need a comment.</span></div></div>{% endif %}
+{% if can_edit and plan.state == "approved" %}<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-end"><div><label class="form-label small mb-1">Deliver to</label><select name="warehouse" class="form-select form-select-sm">{% for w in warehouses %}<option value="{{ w.pk }}">{{ w }}</option>{% endfor %}</select></div><button name="action" value="rfqs" class="btn btn-sm btn-primary">Create RFQs (one per vendor)</button></div></div>{% endif %}
+</form>
+{% if rfqs %}<h2 class="h6">Requests for quotation</h2><ul class="list-group">{% for po in rfqs %}<li class="list-group-item small d-flex"><a href="{{ po.get_absolute_url }}">{{ po }}</a><span class="ms-2">{{ po.vendor }}</span><span class="ms-auto badge text-bg-light">{{ po.get_state_display }}</span></li>{% endfor %}</ul>{% endif %}
+{% endblock %}

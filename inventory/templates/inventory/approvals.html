@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<h1 class="h4">Inventory approvals</h1>
+{% if lines %}<h2 class="h6 mt-3">Stock adjustments</h2>{% endif %}
+{% for l in lines %}<div class="card mb-2"><div class="card-body d-flex flex-wrap gap-3 align-items-center small">
+<div><strong>{{ l.count }}</strong> · {{ l.location }} · {{ l.product.name }} lot {{ l.lot|default:l.extra_lot_name }}</div>
+<div>System {{ l.system_qty|qty }} → counted {% if l.not_found %}0 (not found){% else %}{{ l.counted_qty|qty }}{% endif %} · variance {{ l.variance_qty|qty }} = <strong>{{ l.variance_value|money:company.currency }}</strong> · {{ l.reason }}</div>
+<form method="post" class="ms-auto d-flex gap-1">{% csrf_token %}<input type="hidden" name="kind" value="count"><input type="hidden" name="pk" value="{{ l.pk }}"><input name="comment" class="form-control form-control-sm" placeholder="Comment"><button name="decision" value="approve" class="btn btn-sm btn-success">Approve</button><button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Reject (recount)</button></form>
+</div></div>{% endfor %}
+<h2 class="h6 mt-4">Write-offs (General Manager and QA)</h2>
+{% for s in scraps %}<div class="card mb-2"><div class="card-body d-flex flex-wrap gap-3 align-items-center small">
+<div><a href="{{ s.get_absolute_url }}"><strong>{{ s }}</strong></a> · {{ s.product.name }} lot {{ s.lot }} · {{ s.quantity|qty }} · {{ s.reason }} · ≈ {{ s.estimated_value|money:company.currency }}</div>
+<div class="text-muted">GM: {{ s.gm_approved_by|default:"waiting" }} · QA: {{ s.qa_approved_by|default:"waiting" }}</div>
+<form method="post" class="ms-auto d-flex gap-1">{% csrf_token %}<input type="hidden" name="kind" value="scrap"><input type="hidden" name="pk" value="{{ s.pk }}"><input name="comment" class="form-control form-control-sm" placeholder="Comment (needed to reject)"><button name="decision" value="approve" class="btn btn-sm btn-success">Approve</button><button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Reject</button></form>
+</div></div>{% empty %}<p class="text-muted small">No write-off waiting.</p>{% endfor %}
+{% endblock %}
