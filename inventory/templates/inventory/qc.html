@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ qc }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{{ qc }}</h1><span class="badge text-bg-{% if qc.state == 'pending' %}warning{% elif qc.state == 'passed' %}success{% else %}danger{% endif %}">{{ qc.get_state_display }}</span></div>
+<div class="row g-3">
+<div class="col-lg-5"><div class="card"><div class="card-body small">
+<dl class="row mb-0">
+<dt class="col-5">Kind</dt><dd class="col-7">{{ qc.get_kind_display }}</dd>
+<dt class="col-5">Product</dt><dd class="col-7">{{ qc.product.name }} <span class="text-muted">({{ qc.product.get_storage_display }})</span></dd>
+<dt class="col-5">Lot</dt><dd class="col-7"><a href="{{ qc.lot.get_absolute_url }}">{{ qc.lot }}</a></dd>
+<dt class="col-5">Manufactured</dt><dd class="col-7">{{ qc.lot.manufacture_date|date:"d M Y"|default:"—" }}</dd>
+<dt class="col-5">Expiry</dt><dd class="col-7">{{ qc.lot.expiry_date|date:"d M Y"|default:"—" }} {% if days_left is not None %}({{ days_left }} days){% endif %}</dd>
+<dt class="col-5">Shelf life left</dt><dd class="col-7">{% if shelf_pct is not None %}{{ shelf_pct }}%{% else %}—{% endif %}{% if min_days %} · minimum on receipt {{ min_days }} days{% endif %}</dd>
+<dt class="col-5">Quantity</dt><dd class="col-7">{{ qc.quantity|qty }} {{ qc.product.uom }} in {{ qc.location }}</dd>
+<dt class="col-5">Transfer</dt><dd class="col-7">{% if qc.picking %}<a href="{{ qc.picking.get_absolute_url }}">{{ qc.picking }}</a> ({{ qc.picking.partner|default:"" }}){% else %}—{% endif %}</dd>
+{% if qc.inspected_by %}<dt class="col-5">Inspected</dt><dd class="col-7">{{ qc.inspected_by }}, {{ qc.inspected_at|date:"d M Y H:i" }}</dd>
+<dt class="col-5">Released / rejected</dt><dd class="col-7">{{ qc.approved_qty|qty }} / {{ qc.rejected_qty|qty }}{% if qc.reason %} ({{ qc.reason }}, {{ qc.get_disposition_display }}){% endif %}</dd>{% endif %}
+</dl>
+{% if qc.low_shelf_life %}<div class="alert alert-warning mt-3 mb-0">This lot has less shelf life left than the minimum on receipt. Check with Procurement before releasing.</div>{% endif %}
+</div></div></div>
+<div class="col-lg-7">{% if form %}<div class="card"><div class="card-header">Inspection</div><div class="card-body"><form method="post">{% csrf_token %}{% include "core/_fields.html" %}<button class="btn btn-primary mt-3">Record and release</button></form>
+<p class="small text-muted mt-2 mb-0">Approved stock moves to {{ qc.location.warehouse.stock_location }} or the cold room. Rejected stock is written off (dual approval), returned to the vendor, or kept blocked.</p></div></div>
+{% elif qc.notes %}<div class="card"><div class="card-body">{{ qc.notes|linebreaksbr }}</div></div>{% endif %}</div>
+</div>
+{% endblock %}

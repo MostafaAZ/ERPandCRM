@@ -83,7 +83,7 @@ Business rules (per company): `near_expiry_days` (180), `near_expiry_escalation_
 `min_sellable_days` (30, fallback when the product has none),
 `min_receipt_shelf_life_pct` (60, fallback for the minimum on receipt as a % of typical shelf
 life), `count_tolerance_pct` (2), `count_approval_value` (10,000 in the company currency),
-`scrap_value_needs_management` (50,000).
+`scrap_value_notify_management` (50,000; write-offs at or above it are also reported to management).
 
 ## 2. Purchase (and planning)
 

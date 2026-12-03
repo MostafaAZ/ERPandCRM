@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{{ p.name }}</h1>
+  <span class="badge text-bg-secondary">{{ p.get_kind_display }}</span>
+  <span class="badge {% if p.state == 'done' %}text-bg-success{% elif p.state == 'ready' %}text-bg-primary{% elif p.state == 'waiting' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ p.get_state_display }}</span>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="/inventory/transfers/{{ p.pk }}/pdf/" target="_blank"><i class="bi bi-printer me-1"></i>{% if p.kind == "delivery" %}Delivery note{% else %}Print{% endif %}</a>
+    {% if can_return %}<a class="btn btn-sm btn-outline-secondary" href="/inventory/transfers/{{ p.pk }}/return/"><i class="bi bi-arrow-counterclockwise me-1"></i>Return</a>{% endif %}
+    {% if can_operate %}
+      <form method="post" action="/inventory/transfers/{{ p.pk }}/action/" class="d-flex gap-2">{% csrf_token %}
+      {% if p.is_incoming %}<a class="btn btn-sm btn-outline-primary" href="/inventory/transfers/{{ p.pk }}/lots/"><i class="bi bi-upc me-1"></i>Enter lots</a>
+      {% else %}<button name="action" value="check" class="btn btn-sm btn-outline-primary">Check availability</button><button name="action" value="unreserve" class="btn btn-sm btn-outline-secondary">Unreserve</button>{% endif %}
+      {% if p.needs_cold_chain_check and not p.cold_chain_checked %}<button name="action" value="cold_chain" class="btn btn-sm btn-outline-info"><i class="bi bi-snow me-1"></i>Cold-chain packing checked</button>{% endif %}
+      <button name="action" value="validate" class="btn btn-sm btn-primary">Validate</button>
+      <button name="action" value="cancel" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel this transfer?')">Cancel</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body row g-2 small">
+  <div class="col-md-3"><div class="text-muted">Partner</div>{{ p.partner|default:"—" }}</div>
+  <div class="col-md-3"><div class="text-muted">From → To</div>{{ p.location_src }} → {{ p.location_dest }}</div>
+  <div class="col-md-2"><div class="text-muted">Scheduled</div>{{ p.scheduled_date|date:"d M Y" }}</div>
+  <div class="col-md-2"><div class="text-muted">Source document</div>{{ p.origin|default:"—" }}</div>
+  <div class="col-md-2"><div class="text-muted">Done</div>{{ p.done_at|date:"d M Y H:i"|default:"—" }}</div>
+  {% if p.return_of %}<div class="col-md-3"><div class="text-muted">Return of</div><a href="{{ p.return_of.get_absolute_url }}">{{ p.return_of }}</a></div>{% endif %}
+  {% if p.backorder_of %}<div class="col-md-3"><div class="text-muted">Backorder of</div><a href="{{ p.backorder_of.get_absolute_url }}">{{ p.backorder_of }}</a></div>{% endif %}
+  {% if p.needs_cold_chain_check %}<div class="col-md-3"><div class="text-muted">Cold-chain packing</div>{% if p.cold_chain_checked %}<span class="text-success">Checked</span>{% else %}<span class="text-danger">Not checked</span>{% endif %}</div>{% endif %}
+  {% if p.note %}<div class="col-12"><div class="text-muted">Note</div>{{ p.note|linebreaksbr }}</div>{% endif %}
+</div></div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+<thead><tr><th>Product</th><th class="text-end">Demand</th><th>Lots</th><th class="text-end">{% if p.state == 'done' %}Done{% else %}Reserved / entered{% endif %}</th><th>Status</th></tr></thead><tbody>
+{% for m in moves %}<tr><td>{{ m.product.name }}{% if m.product.is_cold_chain %} <i class="bi bi-snow text-info" title="Cold chain"></i>{% endif %}</td><td class="text-end">{{ m.quantity|qty }} {{ m.product.uom }}</td>
+<td class="small">{% for ln in m.line_list %}<div>{% if ln.lot %}<a href="{{ ln.lot.get_absolute_url }}">{{ ln.lot }}</a> exp. {{ ln.lot.expiry_date|date:"d M Y" }}{% else %}{{ ln.lot_name|default:"—" }}{% if ln.expiry_date %} exp. {{ ln.expiry_date|date:"d M Y" }}{% endif %}{% endif %} · {{ ln.quantity|qty }} <span class="text-muted">{{ ln.location_src }} → {{ ln.location_dest }}</span></div>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>
+<td class="text-end">{% if p.state == 'done' %}{{ m.quantity_done|qty }}{% else %}{{ m.quantity_reserved|qty }}{% endif %}</td><td><span class="small">{{ m.get_state_display }}</span></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if checks %}<h2 class="h6 mt-4">Quality checks</h2><div class="list-group">{% for c in checks %}<a class="list-group-item list-group-item-action d-flex" href="{{ c.get_absolute_url }}">{{ c }}<span class="ms-auto badge text-bg-{% if c.state == 'pending' %}warning{% elif c.state == 'passed' %}success{% else %}danger{% endif %}">{{ c.get_state_display }}</span></a>{% endfor %}</div>{% endif %}
+{% endblock %}

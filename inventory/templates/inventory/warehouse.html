@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ wh }}{% endblock %}
+{% block content %}
+<h1 class="h4">{{ wh }} <span class="text-muted fs-6">{{ wh.code }}</span></h1>
+<p class="small text-muted">{{ wh.address }} {{ wh.region|default:"" }}</p>
+<div class="card"><table class="table table-sm mb-0"><thead><tr><th>Location</th><th>Usage</th><th>Storage</th><th>Quarantine</th><th class="text-end">Stock</th></tr></thead><tbody>
+{% for l in locations %}<tr><td>{% if can_edit %}<a href="/inventory/locations/{{ l.pk }}/">{{ l.full_name }}</a>{% else %}{{ l.full_name }}{% endif %}</td><td>{{ l.get_usage_display }}</td><td>{{ l.get_storage_display }}</td><td>{% if l.is_quarantine %}<i class="bi bi-check-lg text-warning"></i>{% endif %}</td><td class="text-end">{{ l.qty|qty }}</td></tr>{% endfor %}
+</tbody></table></div>
+<a class="btn btn-sm btn-outline-primary mt-3" href="/inventory/stock/?warehouse={{ wh.pk }}">Stock in this warehouse</a>
+{% endblock %}

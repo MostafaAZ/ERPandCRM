@@ -13,6 +13,18 @@ Newest decisions at the bottom of each section.
   Any change will be recorded here.
 - **Foundation changes (additive only).** Each one is listed here as it is made:
   - `products.ProductCategory.cost_method` (`fifo` or `average`, default `fifo`) for stock valuation.
+  - `core/tables.py` and `core/templates/core/table.html`: a generic list screen
+    (`table_view` with `Col` and `Filter`): filters, search, totals, paging and
+    Excel/PDF export from the same columns. The CRM may use it.
+  - `core/exports.py`: `excel_response` and `pdf_response` for any report.
+- **Near-expiry lots** (`inventory.services.near_expiry_lots`) returns only lots
+  that are in stock, not blocked or recalled, inside the `near_expiry_days`
+  window and still above the product's minimum sellable shelf life. With a
+  customer it also drops lots that fail `Product.sale_blockers` for that
+  customer (licence, registration, cold chain, shelf life).
+- **Stock signals** (`inventory/signals.py`): `picking_done(picking)` after a
+  transfer is validated; `stock_valued(layer, move, kind)` after a valuation
+  layer is created. The CRM should not need them.
 - **Menu sections the ERP uses:** `sales` (30), `purchase` (40), `inventory` (50),
   `accounting` (60), `reporting` (80). The CRM may add items to `sales` with the same key.
 - **Customer commercial terms** (pricelist, payment term, credit limit, credit
@@ -44,6 +56,22 @@ Newest decisions at the bottom of each section.
 7. **Costing method per product category** (FIFO or average). FIFO uses
    receipt order, not lot expiry, because cost follows purchase history while
    picking follows FEFO.
+
+8. **Deliveries reserve FEFO; other moves do not.** Only stock in a sellable
+   location, not frozen by a count, from a lot that is not blocked or recalled,
+   with at least the minimum sellable shelf life, is reserved for customers.
+   Internal moves, returns to vendors and write-offs may take any internal
+   stock, quarantine included.
+9. **A count freezes the counted quants** from the start of the count until it
+   closes. Its own adjustments lift the freeze for the line they post.
+10. **A partly available transfer is "Ready".** It can ship what is reserved;
+    validating it creates a backorder for the rest unless the user says no.
+11. **Landed costs** are split over the receipt moves by quantity, value or
+    equally. The share of goods still in stock raises their remaining value; the
+    share already delivered is recorded as a separate negative layer and sent to
+    accounting as cost of goods sold (`stock_valued` with `kind="landed_cost"`,
+    `in_stock` and `sold`).
+12. **The "count due" reminder** only appears for a company that holds stock.
 
 ## Later items (documented, not built)
 

@@ -1,0 +1,8 @@
+{% extends "core/table.html" %}
+{% block above %}
+<p class="small text-muted">Lots with {{ window }} days or fewer to expiry are near expiry. The route is: offer to existing customers, then request a write-off. Rows in amber are below the minimum sellable shelf life; red rows are expired and cannot be sold.</p>
+{% if can_scan %}<form method="post" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i>Run the expiry scan now</button></form>{% endif %}
+{% endblock %}
+{% block below %}
+{% if alerts %}<h2 class="h6 mt-4">Open alerts</h2><div class="card"><table class="table table-sm mb-0"><tbody>{% for a in alerts %}<tr class="small"><td>{{ a.raised_on|date:"d M Y" }}</td><td>{{ a.get_kind_display }}</td><td><a href="{{ a.lot.get_absolute_url }}">{{ a.lot }}</a> {{ a.lot.product.name }}</td><td>{{ a.days_to_expiry }} days</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

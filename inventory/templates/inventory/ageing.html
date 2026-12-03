@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Stock ageing{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Stock ageing</h1>
+<form method="get" class="ms-auto d-flex gap-2"><select name="warehouse" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All warehouses</option>{% for w in warehouses %}<option value="{{ w.pk }}" {% if warehouse.pk == w.pk %}selected{% endif %}>{{ w }}</option>{% endfor %}</select></form>
+<a class="btn btn-sm btn-outline-secondary" href="?export=xlsx{% if warehouse %}&warehouse={{ warehouse.pk }}{% endif %}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a></div>
+<p class="small text-muted">Days since the stock arrived in its current lot and location, with value at current cost.</p>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Product</th>{% for b in bands %}<th class="text-end">{{ b.2 }}</th>{% endfor %}</tr></thead><tbody>
+{% for p, v in data %}<tr><td>{{ p.name }}</td>{% for b in bands %}{% with i=forloop.counter0 %}<td class="text-end small">{% for x in v %}{% if forloop.counter0 == i|add:i %}{{ x|qty }}{% endif %}{% if forloop.counter0 == i|add:i|add:1 %}<div class="text-muted">{{ x|money }}</div>{% endif %}{% endfor %}</td>{% endwith %}{% endfor %}</tr>{% empty %}<tr><td colspan="5" class="text-muted">No stock.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ lc }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Landed cost {{ lc }}</h1><span class="badge text-bg-secondary">{{ lc.get_state_display }}</span>
+{% if lc.state == "draft" %}<a class="ms-auto btn btn-sm btn-outline-primary" href="/inventory/landed-costs/{{ lc.pk }}/edit/">Edit</a><form method="post">{% csrf_token %}<button name="action" value="post" class="btn btn-sm btn-primary">Post</button></form>{% endif %}</div>
+<p class="small">{{ lc.date|date:"d M Y" }} · {{ lc.vendor|default:"" }} {{ lc.reference }} · split {{ lc.get_split_method_display|lower }} · total <strong>{{ lc.total|money:company.currency }}</strong></p>
+<div class="row g-3"><div class="col-md-5"><h2 class="h6">Costs</h2><ul class="list-group">{% for l in lines %}<li class="list-group-item d-flex small">{{ l.get_cost_type_display }} {{ l.description }}<span class="ms-auto">{{ l.amount|money }}</span></li>{% endfor %}</ul>
+<h2 class="h6 mt-3">Receipts</h2><ul class="list-group">{% for p in pickings %}<li class="list-group-item small"><a href="{{ p.get_absolute_url }}">{{ p }}</a> {{ p.partner|default:"" }}</li>{% endfor %}</ul></div>
+<div class="col-md-7"><h2 class="h6">Allocation</h2>{% if allocations %}<table class="table table-sm"><thead><tr><th>Move</th><th class="text-end">Amount</th><th class="text-end">Into stock</th><th class="text-end">Cost of sales</th></tr></thead><tbody>{% for a in allocations %}<tr class="small"><td>{{ a.move.reference }} {{ a.move.product.name }}</td><td class="text-end">{{ a.amount|money }}</td><td class="text-end">{{ a.in_stock_amount|money }}</td><td class="text-end">{{ a.sold_amount|money }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="text-muted small">Computed when posted.</p>{% endif %}</div></div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3"><h1 class="h4 mb-0">Inventory overview</h1>
+<span class="ms-auto text-muted small">Stock value: <strong>{{ value|money:company.currency }}</strong></span></div>
+<div class="row g-3 mb-3">
+{% for label, n, url, icon in cards %}<div class="col-6 col-lg-3"><a href="{{ url }}" class="card h-100 text-decoration-none"><div class="card-body"><div class="d-flex align-items-center"><i class="bi {{ icon }} fs-4 text-primary me-2"></i><span class="small text-muted">{{ label }}</span></div><div class="fs-3 fw-semibold mt-1">{{ n }}</div></div></a></div>{% endfor %}
+</div>
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-header">Late transfers</div>
+<div class="list-group list-group-flush">{% for p in late %}<a class="list-group-item list-group-item-action d-flex" href="{{ p.get_absolute_url }}"><span>{{ p.name }} <span class="text-muted small">{{ p.get_kind_display }} {% if p.partner %}· {{ p.partner }}{% endif %}</span></span><span class="ms-auto small text-danger">{{ p.scheduled_date|date:"d M Y" }}</span></a>{% empty %}<div class="empty-state"><i class="bi bi-check2-circle"></i>Nothing late.</div>{% endfor %}</div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header">Warehouses</div>
+<div class="list-group list-group-flush">{% for w in warehouses %}<a class="list-group-item list-group-item-action" href="{{ w.get_absolute_url }}">{{ w.name }} <span class="text-muted small">{{ w.code }}</span></a>{% empty %}<div class="empty-state">No warehouse yet. <a href="/inventory/warehouses/new/">Create one</a>.</div>{% endfor %}</div></div></div>
+</div>
+{% endblock %}
