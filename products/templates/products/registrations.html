@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block title %}Registrations{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Product registrations</h1>
+<form class="ms-md-3" method="get"><select name="status" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form></div>
+{% if unregistered %}<div class="alert alert-warning"><strong>{{ unregistered|length }} regulated product{{ unregistered|length|pluralize }} not registered in {{ company.country }}:</strong> {% for p in unregistered %}<a href="/products/{{ p.pk }}/">{{ p.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle"><thead><tr><th>Product</th><th>Country</th><th>Authority</th><th>Number</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+{% for r in items %}<tr><td><a href="/products/{{ r.product_id }}/">{{ r.product.name }}</a></td><td>{{ r.country }}</td><td>{{ r.authority|default:"" }}</td><td>{{ r.registration_no }}</td><td>{{ r.expiry_date|default:"–" }}{% if r.days_to_expiry is not None and r.days_to_expiry < 0 %} <span class="badge text-bg-danger">Expired</span>{% endif %}</td><td>{{ r.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center py-4">No registrations.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

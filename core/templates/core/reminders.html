@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block title %}Reminders{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Reminders</h1>
+<p class="text-muted">The system checks the data every day and reminds you of recurring work that is due. Each reminder says what the data shows, why it matters and what it is based on.</p>
+<ul class="nav nav-pills mb-3 small">
+  <li class="nav-item"><a class="nav-link {% if show == 'open' %}active{% endif %}" href="?show=open">Open</a></li>
+  <li class="nav-item"><a class="nav-link {% if show == 'snoozed' %}active{% endif %}" href="?show=snoozed">Snoozed</a></li>
+  <li class="nav-item"><a class="nav-link {% if show == 'done' %}active{% endif %}" href="?show=done">Done</a></li></ul>
+{% for r in items %}{% include "core/_reminder.html" with compact=False %}{% empty %}
+<div class="card"><div class="empty-state"><i class="bi bi-check2-circle"></i>Nothing here. The data does not call for any reminder right now.</div></div>{% endfor %}
+{% endblock %}

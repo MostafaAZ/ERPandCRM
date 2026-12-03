@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+  <div><h1 class="h4 mb-1">{{ p.name }}{% if p.name_ar %} <span class="text-muted fs-6" lang="ar">{{ p.name_ar }}</span>{% endif %}</h1>
+  <div class="small text-muted">{{ p.sku }} · {{ p.category }} · {{ p.get_product_type_display }}{% if not p.is_active %} · <span class="text-danger">Archived</span>{% endif %}</div></div>
+  {% if can_edit %}<a href="/products/{{ p.pk }}/edit/" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+</div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">General</div><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-5">Unit</dt><dd class="col-sm-7">{{ p.uom }}{% if p.purchase_uom %} (bought in {{ p.purchase_uom }}){% endif %}{% if p.pack_size %} · {{ p.pack_size }}{% endif %}</dd>
+  <dt class="col-sm-5">Sales price</dt><dd class="col-sm-7">{{ p.list_price|money:company.currency }}</dd>
+  <dt class="col-sm-5">Cost</dt><dd class="col-sm-7">{{ p.standard_cost|money:company.currency }}</dd>
+  <dt class="col-sm-5">Barcode</dt><dd class="col-sm-7">{{ p.barcode|default:"–" }}</dd>
+  <dt class="col-sm-5">Manufacturer</dt><dd class="col-sm-7">{{ p.manufacturer|default:"–" }}{% if p.country_of_origin %} · {{ p.country_of_origin }}{% endif %}</dd>
+  <dt class="col-sm-5">HS code</dt><dd class="col-sm-7">{{ p.hs_code|default:"–" }}</dd>
+</dl></div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">Handling and control</div><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-5">Tracking</dt><dd class="col-sm-7">{{ p.get_tracking_display }}{% if p.use_expiry %}, with expiry dates{% endif %}</dd>
+  <dt class="col-sm-5">Storage</dt><dd class="col-sm-7">{% if p.is_cold_chain %}<i class="bi bi-snow text-info"></i> {% endif %}{{ p.get_storage_display }}</dd>
+  <dt class="col-sm-5">Shelf life</dt><dd class="col-sm-7">{{ p.shelf_life_days|default:"–" }} days{% if p.min_shelf_life_on_receipt_days %} · min. {{ p.min_shelf_life_on_receipt_days }} on receipt{% endif %}{% if p.min_shelf_life_on_sale_days %} · min. {{ p.min_shelf_life_on_sale_days }} at sale{% endif %}</dd>
+  <dt class="col-sm-5">Dosage form</dt><dd class="col-sm-7">{{ p.dosage_form|default:"–" }}{% if p.route %} · {{ p.route }}{% endif %}</dd>
+  <dt class="col-sm-5">Status</dt><dd class="col-sm-7">{% if p.is_regulated %}Regulated{% else %}Not regulated{% endif %}{% if p.prescription_only %} · Prescription only{% endif %}{% if p.controlled %} · Controlled substance{% endif %}{% if p.hazardous %} · Hazardous{% endif %}</dd>
+</dl></div></div></div>
+</div>
+<div class="row g-3 mt-0">
+<div class="col-lg-5"><div class="card h-100"><div class="card-header">Active ingredients</div><ul class="list-group list-group-flush">{% for i in ingredients %}<li class="list-group-item small">{{ i.substance }} <span class="text-muted">{{ i.strength }}</span></li>{% empty %}<li class="list-group-item small text-muted">None recorded.</li>{% endfor %}</ul></div></div>
+<div class="col-lg-7"><div class="card h-100"><div class="card-header">Target species and withdrawal periods</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Species</th><th>Dosage</th><th class="text-end">Meat</th><th class="text-end">Milk</th><th class="text-end">Eggs</th></tr></thead><tbody>
+{% for s in species %}<tr><td>{{ s.species }}</td><td class="small">{{ s.dosage }}</td><td class="text-end">{% if s.meat_days is not None %}{{ s.meat_days }} d{% endif %}</td><td class="text-end">{% if s.milk_days is not None %}{{ s.milk_days }} d{% endif %}</td><td class="text-end">{% if s.egg_days is not None %}{{ s.egg_days }} d{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted small">None recorded.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+<div class="card mt-3"><div class="card-header d-flex align-items-center">Registrations{% if can_register %}<a href="/products/{{ p.pk }}/registrations/new/" class="btn btn-sm btn-outline-primary ms-auto">Add registration</a>{% endif %}</div>
+<div class="table-responsive"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Country</th><th>Authority</th><th>Number</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+{% for r in registrations %}<tr><td>{{ r.country }}</td><td>{{ r.authority|default:"" }}</td><td>{% if can_register %}<a href="/products/{{ p.pk }}/registrations/{{ r.pk }}/">{{ r.registration_no }}</a>{% else %}{{ r.registration_no }}{% endif %}{% if r.certificate %} <a href="{{ r.certificate.url }}"><i class="bi bi-paperclip"></i></a>{% endif %}</td>
+<td>{{ r.expiry_date|default:"–" }}{% if r.days_to_expiry is not None and r.days_to_expiry < 0 %} <span class="badge text-bg-danger">Expired</span>{% endif %}</td><td>{{ r.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center py-3">{% if p.is_regulated %}Not registered anywhere yet: it cannot be sold.{% else %}Not needed for this category.{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% block product_extra %}{% endblock %}
+{% endblock %}

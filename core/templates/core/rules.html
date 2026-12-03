@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Business rules{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Business rules</h1>
+<p class="text-muted">Thresholds the system applies in {{ company }}. Changes are recorded in the audit trail.</p>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr><th>Module</th><th>Rule</th><th class="text-end">Value</th><th>Allowed</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="small text-muted">{{ r.spec.module|title }}</td><td><strong>{{ r.spec.name }}</strong><div class="small text-muted">{{ r.spec.description }}</div></td>
+<td class="text-end text-nowrap">{{ r.value|qty }} {{ r.spec.unit }}{% if not r.is_default %} <span class="badge text-bg-info">changed</span>{% endif %}</td>
+<td class="small text-muted text-nowrap">{% if r.spec.min_value is not None %}{{ r.spec.min_value|qty }}–{{ r.spec.max_value|qty }}{% endif %}</td>
+<td><a href="/settings/rules/{{ r.spec.key }}/" class="btn btn-sm btn-outline-primary">Change</a></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{{ formset.management_form }}
+{% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+<div class="table-responsive"><table class="table table-sm align-middle">
+<thead><tr>{% for f in formset.empty_form.visible_fields %}<th class="small">{{ f.label }}</th>{% endfor %}</tr></thead>
+<tbody>{% for form in formset %}<tr>{% for h in form.hidden_fields %}{{ h }}{% endfor %}{% for f in form.visible_fields %}<td>{{ f }}{% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>

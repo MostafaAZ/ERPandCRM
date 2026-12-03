@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Exchange rates{% endblock %}
+{% block content %}
+<h1 class="h4 mb-2">Exchange rates</h1>
+<p class="text-muted">Value of one unit of each currency in {{ company.currency }}, the currency of {{ company }}.</p>
+<div class="card mb-3"><div class="card-body"><form method="post">{% csrf_token %}{% include "core/_fields.html" with col="col-md-4" %}<button class="btn btn-primary mt-3">Save rate</button></form></div></div>
+<div class="card"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Date</th><th>Currency</th><th class="text-end">Rate</th></tr></thead><tbody>
+{% for r in items %}<tr><td>{{ r.date }}</td><td>{{ r.currency }}</td><td class="text-end">1 {{ r.currency }} = {{ r.rate|floatformat:4 }} {{ company.currency }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-muted text-center py-4">No rates yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

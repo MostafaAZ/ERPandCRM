@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Products</h1>
+{% if can_edit %}<a href="/products/new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New product</a>{% endif %}</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-5"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Name, reference, barcode, active ingredient"></div>
+  <div class="col-md-3"><select name="category" class="form-select form-select-sm"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.pk }}" {% if cat == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="storage" class="form-select form-select-sm"><option value="">Any storage</option>{% for v, l in storages %}<option value="{{ v }}" {% if storage == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr><th>Reference</th><th>Name</th><th>Category</th><th>Unit</th><th class="text-end">Price</th><th></th></tr></thead><tbody>
+{% for p in page_obj %}<tr><td class="small">{{ p.sku }}</td><td><a href="/products/{{ p.pk }}/">{{ p.name }}</a>{% if p.pack_size %} <span class="small text-muted">{{ p.pack_size }}</span>{% endif %}</td>
+<td class="small">{{ p.category }}</td><td class="small">{{ p.uom }}</td><td class="text-end">{{ p.list_price|money }}</td>
+<td class="text-end">{% if p.is_cold_chain %}<i class="bi bi-snow text-info" title="{{ p.get_storage_display }}"></i>{% endif %}{% if p.prescription_only %} <span class="badge text-bg-warning" title="Prescription only">Rx</span>{% endif %}{% if p.controlled %} <span class="badge text-bg-danger">Controlled</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center py-4">No products found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "core/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% block title %}{{ p }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+  <div><h1 class="h4 mb-1">{{ p.name }}{% if p.name_ar %} <span class="text-muted fs-6" lang="ar">{{ p.name_ar }}</span>{% endif %}</h1>
+  <div class="small text-muted">{% if p.is_customer %}<span class="badge text-bg-primary">Customer</span>{% endif %} {% if p.is_vendor %}<span class="badge text-bg-secondary">Vendor</span>{% endif %} {{ p.partner_type|default:"" }}{% if p.ref %} · Ref {{ p.ref }}{% endif %}{% if not p.is_active %} · <span class="text-danger">Archived</span>{% endif %}</div></div>
+  {% if can_edit %}<a href="/contacts/{{ p.pk }}/edit/" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}
+</div>
+{% if missing %}<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>This customer cannot buy regulated products yet: missing or unverified {{ missing|join:", " }}.</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">Details</div><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ p.email|default:"–" }}</dd>
+  <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ p.phone|default:"–" }}{% if p.mobile %} · {{ p.mobile }}{% endif %}</dd>
+  <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ p.street }} {{ p.city }} {{ p.region|default:"" }} {{ p.country|default:"" }}</dd>
+  <dt class="col-sm-4">Tax ID</dt><dd class="col-sm-8">{{ p.tax_id|default:"–" }}</dd>
+  <dt class="col-sm-4">Commercial register</dt><dd class="col-sm-8">{{ p.commercial_register_no|default:"–" }}</dd>
+  <dt class="col-sm-4">Salesperson</dt><dd class="col-sm-8">{{ p.salesperson|default:"–" }}</dd>
+  <dt class="col-sm-4">Tags</dt><dd class="col-sm-8">{% for t in p.tags.all %}<span class="badge text-bg-{{ t.color }}">{{ t }}</span> {% empty %}–{% endfor %}</dd>
+</dl></div></div></div>
+<div class="col-lg-6"><div class="card h-100"><div class="card-header">Animal-health profile</div><div class="card-body"><dl class="row mb-0 small">
+  <dt class="col-sm-4">Species</dt><dd class="col-sm-8">{{ p.species.all|join:", "|default:"–" }}</dd>
+  <dt class="col-sm-4">Herd / flock size</dt><dd class="col-sm-8">{{ p.herd_size|default:"–" }}</dd>
+  <dt class="col-sm-4">Cold chain</dt><dd class="col-sm-8">{% if p.cold_chain_capable %}<i class="bi bi-snow text-info"></i> Can receive refrigerated and frozen products{% else %}Ambient products only{% endif %}</dd>
+  <dt class="col-sm-4">Notes</dt><dd class="col-sm-8">{{ p.notes|linebreaksbr|default:"–" }}</dd>
+</dl></div></div></div>
+</div>
+
+<div class="card mt-3"><div class="card-header d-flex align-items-center">Licences{% if can_edit %}<a href="/contacts/{{ p.pk }}/licences/new/" class="btn btn-sm btn-outline-primary ms-auto">Add licence</a>{% endif %}</div>
+<div class="table-responsive"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Type</th><th>Number</th><th>Expiry</th><th>Status</th><th></th></tr></thead><tbody>
+{% for l in licences %}<tr><td>{{ l.licence_type }}</td><td>{% if can_edit %}<a href="/contacts/{{ p.pk }}/licences/{{ l.pk }}/">{{ l.number }}</a>{% else %}{{ l.number }}{% endif %}{% if l.document %} <a href="{{ l.document.url }}" title="Document"><i class="bi bi-paperclip"></i></a>{% endif %}</td>
+<td>{{ l.expiry_date|default:"–" }}{% if l.days_to_expiry is not None and l.days_to_expiry < 0 %} <span class="badge text-bg-danger">Expired</span>{% endif %}</td>
+<td>{% if l.status == 'verified' %}<span class="badge text-bg-success">Verified</span>{% elif l.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>{% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}</td>
+<td class="text-end">{% if can_verify and l.status == 'pending' %}<form method="post" action="/contacts/licences/{{ l.pk }}/verify/" class="d-inline">{% csrf_token %}<button name="decision" value="verified" class="btn btn-sm btn-outline-success">Verify</button> <button name="decision" value="rejected" class="btn btn-sm btn-outline-danger">Reject</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center py-3">No licences recorded.</td></tr>{% endfor %}
+</tbody></table></div></div>
+
+{% if p.is_company %}
+<div class="card mt-3"><div class="card-header d-flex align-items-center">Contacts and addresses{% if can_edit %}<a href="/contacts/{{ p.pk }}/children/new/" class="btn btn-sm btn-outline-primary ms-auto">Add</a>{% endif %}</div>
+<div class="list-group list-group-flush">{% for c in children %}
+<a class="list-group-item list-group-item-action" href="{% if can_edit %}/contacts/{{ p.pk }}/children/{{ c.pk }}/{% else %}#{% endif %}"><strong>{{ c.name }}</strong> <span class="badge text-bg-light">{{ c.get_address_type_display }}</span>{% if c.job_title %} · {{ c.job_title }}{% endif %}<span class="small text-muted ms-2">{{ c.email }} {{ c.phone|default:c.mobile }}</span></a>
+{% empty %}<div class="list-group-item text-muted">No people or extra addresses.</div>{% endfor %}</div></div>
+{% endif %}
+{% block partner_extra %}{% endblock %}
+{% endblock %}

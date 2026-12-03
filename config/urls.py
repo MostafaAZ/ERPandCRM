@@ -1,0 +1,12 @@
+"""Root URLs. One line per app so branches can add theirs without conflicts."""
+from django.conf import settings
+from django.conf.urls.static import static
+from django.urls import include, path
+
+urlpatterns = [
+    path("", include("core.urls")),
+    path("contacts/", include("contacts.urls")),
+    path("products/", include("products.urls")),
+    # ERP app URLs go below this line
+    # CRM app URLs go below this line
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

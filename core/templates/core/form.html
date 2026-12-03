@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">{{ title }}</h1>
+{% if intro %}<p class="text-muted">{{ intro }}</p>{% endif %}
+<div class="card"><div class="card-body">
+<form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+  {% include "core/_fields.html" %}
+  {% for fs in formsets %}<h2 class="h6 mt-4">{{ fs.title }}</h2>{% include "core/_formset.html" with formset=fs.formset %}{% endfor %}
+  <div class="mt-4 d-flex gap-2">
+    <button class="btn btn-primary">Save</button>
+    <a href="{{ back }}" class="btn btn-outline-secondary">Back</a>
+  </div>
+</form>
+</div></div>
+{% endblock %}

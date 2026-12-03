@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% block title %}Contacts{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Contacts</h1>
+{% if can_edit %}<a href="/contacts/new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New contact</a>{% endif %}</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Name, reference, email, phone, tax ID"></div>
+  <div class="col-md-2"><select name="kind" class="form-select form-select-sm"><option value="">Customers and vendors</option><option value="customers" {% if kind == 'customers' %}selected{% endif %}>Customers</option><option value="vendors" {% if kind == 'vendors' %}selected{% endif %}>Vendors</option></select></div>
+  <div class="col-md-2"><select name="type" class="form-select form-select-sm"><option value="">All business types</option>{% for t in types %}<option value="{{ t.pk }}" {% if ptype == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="region" class="form-select form-select-sm"><option value="">All regions</option>{% for r in regions %}<option value="{{ r.pk }}" {% if region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr><th>Name</th><th>Type</th><th>Region</th><th>Phone</th><th>Salesperson</th><th></th></tr></thead><tbody>
+{% for p in page_obj %}<tr><td><a href="/contacts/{{ p.pk }}/">{{ p.name }}</a>{% if p.ref %} <span class="small text-muted">{{ p.ref }}</span>{% endif %}</td>
+<td class="small">{{ p.partner_type|default:"" }}</td><td class="small">{{ p.region|default:"" }}</td><td class="small">{{ p.phone|default:p.mobile }}</td><td class="small">{{ p.salesperson|default:"" }}</td>
+<td class="text-end">{% if p.is_customer %}<span class="badge text-bg-primary">Customer</span>{% endif %} {% if p.is_vendor %}<span class="badge text-bg-secondary">Vendor</span>{% endif %} {% if p.cold_chain_capable %}<i class="bi bi-snow text-info" title="Cold-chain capable"></i>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center py-4">No contacts found.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "core/_pager.html" %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block title %}Reference data{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Reference data</h1>
+<div class="row g-3">{% for key, title, count in items %}
+<div class="col-md-4 col-xl-3"><a href="/settings/reference/{{ key }}/" class="card h-100 text-decoration-none"><div class="card-body"><div class="fw-semibold">{{ title }}</div><div class="text-muted small">{{ count }} entries</div></div></a></div>
+{% endfor %}</div>
+{% endblock %}

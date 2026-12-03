@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Search{% if q %}: “{{ q }}”{% endif %}</h1>
+{% if q|length < 2 %}<p class="text-muted">Type at least two characters.</p>{% endif %}
+{% for group, results in groups.items %}
+<div class="card mb-3"><div class="card-header">{{ group }} <span class="badge text-bg-light">{{ results|length }}</span></div>
+<div class="list-group list-group-flush">{% for r in results %}<a class="list-group-item list-group-item-action" href="{{ r.url }}">{{ r.label }}{% if r.detail %}<span class="small text-muted ms-2">{{ r.detail }}</span>{% endif %}</a>{% endfor %}</div></div>
+{% empty %}{% if q|length >= 2 %}<p class="text-muted">No results.</p>{% endif %}{% endfor %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Users</h1>
+<form class="ms-md-3" method="get"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search"></form>
+<a href="/settings/users/new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New user</a></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+<thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Companies</th><th>Status</th></tr></thead><tbody>
+{% for u in items %}<tr><td><a href="/settings/users/{{ u.pk }}/">{{ u }}</a></td><td>{{ u.email }}</td><td class="small">{{ u.role_labels|join:", " }}</td><td class="small">{{ u.companies.all|join:", " }}</td>
+<td>{% if u.is_locked %}<span class="badge text-bg-danger">Locked</span>{% elif not u.is_active %}<span class="badge text-bg-secondary">Inactive</span>{% else %}<span class="badge text-bg-success">Active</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center py-4">No users.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

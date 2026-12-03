@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block title %}Audit trail{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Audit trail</h1>
+<form class="ms-md-3" method="get"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search"></form></div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+<thead><tr><th>When</th><th>User</th><th>Action</th><th>Description</th><th>Record</th><th>Old → new</th></tr></thead><tbody>
+{% for a in page_obj %}<tr><td class="text-nowrap small">{{ a.timestamp|date:"Y-m-d H:i" }}</td><td class="small">{{ a.user|default:"System" }}</td><td><span class="badge text-bg-light">{{ a.action }}</span></td><td class="small">{{ a.description }}</td><td class="small">{{ a.record_ref }}</td><td class="small text-muted">{% if a.old_value or a.new_value %}{{ a.old_value|truncatechars:40 }} → {{ a.new_value|truncatechars:40 }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-muted text-center py-4">No entries.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "core/_pager.html" %}
+{% endblock %}

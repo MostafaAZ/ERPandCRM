@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">My profile</h1>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header">Details</div><div class="card-body">
+  <p class="small text-muted mb-3">{{ user.email }} · {{ user.role_labels|join:", " }}</p>
+  <form method="post">{% csrf_token %}{% include "core/_fields.html" %}<button name="profile" value="1" class="btn btn-primary mt-3">Save</button></form>
+</div></div></div>
+<div class="col-lg-6"><div class="card" id="password"><div class="card-header">Change password</div><div class="card-body">
+  <form method="post">{% csrf_token %}{% include "core/_fields.html" with form=pw col="col-12" %}<button name="password" value="1" class="btn btn-primary mt-3">Change password</button></form>
+</div></div></div>
+</div>
+{% endblock %}

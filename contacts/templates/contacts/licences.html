@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Licences{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Licences</h1>
+<div class="card mb-3"><div class="card-header">Waiting for verification <span class="badge text-bg-warning">{{ pending|length }}</span></div>
+<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Contact</th><th>Type</th><th>Number</th><th>Expiry</th></tr></thead><tbody>
+{% for l in pending %}<tr><td><a href="/contacts/{{ l.partner_id }}/">{{ l.partner }}</a></td><td>{{ l.licence_type }}</td><td>{{ l.number }}</td><td>{{ l.expiry_date|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center py-3">Nothing to verify.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-header">Expired or expiring within {{ days }} days</div>
+<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Contact</th><th>Type</th><th>Number</th><th>Expiry</th></tr></thead><tbody>
+{% for l in expiring %}<tr><td><a href="/contacts/{{ l.partner_id }}/">{{ l.partner }}</a></td><td>{{ l.licence_type }}</td><td>{{ l.number }}</td><td>{{ l.expiry_date }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-muted text-center py-3">None.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

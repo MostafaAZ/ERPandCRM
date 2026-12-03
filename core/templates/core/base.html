@@ -1,0 +1,87 @@
+{% load static %}<!doctype html>
+<html lang="{{ LANG|default:'en' }}" dir="{{ DIR|default:'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title|default:"" }}{% endblock %} · {{ PRODUCT_NAME }}</title>
+  {% if DIR == "rtl" %}<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.rtl.min.css' %}">{% else %}<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">{% endif %}
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'core/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="ims">
+{% if user.is_authenticated and company %}
+<div class="app-shell">
+  <aside class="sidebar offcanvas-lg {% if DIR == 'rtl' %}offcanvas-end{% else %}offcanvas-start{% endif %}" id="sidebar" tabindex="-1">
+    <div class="sidebar-brand">
+      <span class="brand-mark"><i class="bi bi-capsule"></i></span>
+      <div><div class="brand-name">{{ PRODUCT_NAME }}</div><div class="brand-sub">{{ company }}</div></div>
+      <button type="button" class="btn-close btn-close-white ms-auto d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"></button>
+    </div>
+    <nav class="sidebar-nav">
+    {% for s in nav_sections %}
+      {% if s.key == "home" %}
+        {% for i in s.items %}<a class="nav-mod {% if i.active and i.url != '/' or request.path == i.url %}active{% endif %}" href="{{ i.url }}"><i class="bi {% if forloop.first %}bi-house-door{% elif i.label == 'Reminders' %}bi-alarm{% else %}bi-bell{% endif %}"></i><span>{{ i.label }}</span>{% if i.badge %}<span class="nav-badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
+        <div class="nav-divider"></div>
+      {% else %}
+        <button class="nav-mod nav-toggle {% if not s.open %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#nav-{{ s.key }}" aria-expanded="{{ s.open|yesno:'true,false' }}">
+          <i class="bi {{ s.icon }}"></i><span>{{ s.title }}</span><i class="bi bi-chevron-down chev"></i>
+        </button>
+        <div class="collapse {% if s.open %}show{% endif %}" id="nav-{{ s.key }}">
+          {% for i in s.items %}<a class="nav-sub {% if i.active %}active{% endif %}" href="{{ i.url }}">{{ i.label }}{% if i.badge %}<span class="nav-badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+    </nav>
+    <div class="sidebar-foot">{{ company.name }}</div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
+      <form class="topbar-search" action="/search/" method="get" role="search">
+        <i class="bi bi-search"></i>
+        <input name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search…" aria-label="Search">
+      </form>
+      <div class="topbar-right">
+        {% if user_companies|length > 1 %}
+        <form method="post" action="/company/" class="d-none d-md-block">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <select name="company" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Company">
+            {% for c in user_companies %}<option value="{{ c.pk }}" {% if c.pk == company.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+          </select></form>
+        {% endif %}
+        <form method="post" action="/language/">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm lang-switch" name="language" value="{% if DIR == 'rtl' %}en{% else %}ar{% endif %}"><i class="bi bi-translate me-1"></i>{% if DIR == 'rtl' %}English{% else %}العربية{% endif %}</button></form>
+        <div class="dropdown">
+          <button class="btn btn-icon position-relative" data-bs-toggle="dropdown" aria-label="Notifications"><i class="bi bi-bell"></i>{% if unread_notifications %}<span class="dot-badge">{{ unread_notifications }}</span>{% endif %}</button>
+          <div class="dropdown-menu dropdown-menu-end notif-menu shadow">
+            <div class="d-flex align-items-center px-3 py-2 border-bottom"><strong>Notifications</strong><a href="/notifications/" class="ms-auto small">See all</a></div>
+            {% for n in recent_notifications %}
+              <a class="dropdown-item notif {% if not n.is_read %}unread{% endif %}" href="/notifications/{{ n.pk }}/"><span class="notif-dot lvl-{{ n.level }}"></span><span class="notif-text">{{ n.message }}<span class="d-block small text-muted">{{ n.created_at|timesince }} ago</span></span></a>
+            {% empty %}<div class="px-3 py-3 text-muted small">You're all caught up.</div>{% endfor %}
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn user-chip" data-bs-toggle="dropdown"><span class="avatar">{{ initials }}</span><span class="d-none d-md-inline text-start"><span class="d-block lh-1 fw-semibold">{{ user }}</span><span class="small text-muted">{{ user.role_labels|join:", " }}</span></span><i class="bi bi-chevron-down small ms-1"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li><a class="dropdown-item" href="/profile/"><i class="bi bi-person me-2"></i>My profile</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><form method="post" action="/logout/">{% csrf_token %}<button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log out</button></form></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+    <main class="content">
+      {% include "core/_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+<div class="auth-lang"><form method="post" action="/language/">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm lang-switch" name="language" value="{% if DIR == 'rtl' %}en{% else %}ar{% endif %}"><i class="bi bi-translate me-1"></i>{% if DIR == 'rtl' %}English{% else %}العربية{% endif %}</button></form></div>
+<main class="auth-wrap">{% include "core/_messages.html" %}{% block anon %}{% if user.is_authenticated %}<div class="auth-card"><div class="alert alert-warning">Your account is not linked to any company. Ask the System Administrator.</div><form method="post" action="/logout/">{% csrf_token %}<button class="btn btn-outline-secondary">Log out</button></form></div>{% endif %}{% endblock %}</main>
+{% endif %}
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
