@@ -8,6 +8,26 @@ def seed(company, stdout):
         stdout.write("Accounting: Egyptian chart of accounts and VAT installed.")
 
 
+def redate_stock_entries(company):
+    """The inventory demo back-dates its transfers after validating them;
+    give their stock entries the same date, as if posted on the day."""
+    from django.utils import timezone
+
+    from inventory.models import Picking
+
+    from .models import JournalEntry, JournalItem
+
+    for p in Picking.objects.for_company(company).filter(state=Picking.DONE,
+                                                         done_at__isnull=False):
+        when = timezone.localdate(p.done_at)
+        entries = JournalEntry.objects.filter(company=company, kind=JournalEntry.STOCK,
+                                              ref=p.name).exclude(date=when)
+        ids = list(entries.values_list("pk", flat=True))
+        if ids:
+            JournalEntry.objects.filter(pk__in=ids).update(date=when)
+            JournalItem.objects.filter(entry_id__in=ids).update(date=when)
+
+
 def seed_opening(company, stdout):
     """The inventory demo's opening stock arrived without vendor bills: book
     it as opening balance (goods received not billed against retained

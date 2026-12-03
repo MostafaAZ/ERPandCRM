@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}{% load reporting_tags %}
+{% block title %}{{ data.title }}{% endblock %}
+{% block head %}<style>
+.rkpi{border-inline-start:4px solid var(--bs-border-color)}.rkpi.good{border-color:#0ca30c}.rkpi.warning{border-color:#fab219}.rkpi.critical{border-color:#d03b3b}
+.rkpi .v{font-size:1.35rem;font-weight:600;line-height:1.2}.chart-box{position:relative;height:260px}
+</style>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{{ data.title }}</h1><span class="text-muted small">{{ period_text }}</span>
+  <form class="ms-auto d-flex flex-wrap gap-2" method="get">
+    <select name="days" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Period">{% for d, label in periods %}<option value="{{ d }}"{% if d == days %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <select name="p" class="form-select form-select-sm w-auto" onchange="this.form.submit()" aria-label="Written for">{% for code, label in perspectives %}<option value="{{ code }}"{% if code == perspective %} selected{% endif %}>For: {{ label }}</option>{% endfor %}</select>
+  </form>
+  <a class="btn btn-sm btn-outline-secondary" href="?days={{ days }}&p={{ perspective }}&export=xlsx"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+  <a class="btn btn-sm btn-outline-secondary" href="?days={{ days }}&p={{ perspective }}&export=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+</div>
+
+<div class="row g-2 mb-3">{% for k, shown in kpis %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="card rkpi {{ k.status }} h-100"><div class="card-body py-2">
+    <div class="small text-muted">{{ k.label }}</div><div class="v">{{ shown }}</div>
+    {% if k.status == "critical" %}<div class="small text-danger"><i class="bi bi-exclamation-octagon"></i> Needs action</div>{% elif k.status == "warning" %}<div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> Watch</div>{% endif %}
+    {% if k.hint %}<div class="small text-muted">{{ k.hint }}</div>{% endif %}
+  </div></div></div>{% endfor %}
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex align-items-center gap-2 mb-2"><h2 class="h6 mb-0">Analysis</h2>
+    <span class="badge text-bg-light border">{% if analysis.source == "ai" %}Written by Claude{% else %}Built-in analysis{% endif %}</span>
+    {% if can_ai %}<form method="post" class="ms-auto">{% csrf_token %}<input type="hidden" name="action" value="ai"><input type="hidden" name="days" value="{{ days }}"><input type="hidden" name="p" value="{{ perspective }}"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-stars"></i> Ask Claude for a deeper analysis</button></form>
+    {% elif ai_role %}<span class="ms-auto small text-muted">AI analysis is off: no Anthropic API key is configured.</span>{% endif %}
+  </div>
+  <p class="mb-2">{{ analysis.summary }}</p>
+  {% if analysis.findings %}<div class="small fw-semibold">Findings</div><ul class="small">{% for x in analysis.findings %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if analysis.impacts %}<div class="small fw-semibold">Impact</div><ul class="small">{% for x in analysis.impacts %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if analysis.recommendations %}<div class="small fw-semibold">Recommendations</div><ol class="small">{% for r in analysis.recommendations %}<li>{{ r.text }} <span class="text-muted">Basis: {{ r.basis }}</span></li>{% endfor %}</ol>{% endif %}
+  {% if analysis.risks %}<div class="small fw-semibold">Risks</div><ul class="small mb-0">{% for x in analysis.risks %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+</div></div>
+
+{% if data.charts %}<div class="row g-3 mb-3">{% for c in data.charts %}
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6 mb-0">{{ c.headline }}</h2><div class="small text-muted mb-2">{{ c.subtitle }}</div>
+    <div class="chart-box"><canvas id="chart-{{ c.id }}" role="img" aria-label="{{ c.headline }}"></canvas></div>
+  </div></div></div>{% endfor %}</div>{% endif %}
+
+{% for t in data.tables %}<div class="card mb-3"><div class="card-header small fw-semibold">{{ t.title }} <span class="text-muted fw-normal">({{ t.rows|length }})</span></div>
+<div class="table-responsive" style="max-height:420px"><table class="table table-sm table-hover mb-0 small"><thead class="sticky-top"><tr>{% for h in t.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in t.rows %}<tr>{% for v in r %}<td{% if v|is_num %} class="text-end"{% endif %}>{{ v|rcell }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ t.headers|length }}" class="text-muted">No data.</td></tr>{% endfor %}
+</tbody></table></div></div>{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/chartjs/chart.umd.js"></script>
+<script>
+(function(){ if (typeof Chart === "undefined") return;
+  const charts = {{ charts_json|safe }};
+  const nf = new Intl.NumberFormat(document.documentElement.lang || "en", {maximumFractionDigits: 0});
+  const rtl = document.documentElement.dir === "rtl";
+  for (const c of charts) {
+    const el = document.getElementById("chart-" + c.id); if (!el) continue;
+    const horizontal = c.type === "hbar";
+    new Chart(el, {type: c.type === "line" ? "line" : "bar",
+      data: {labels: c.labels, datasets: c.series.map(s => ({label: s.name, data: s.data,
+        backgroundColor: s.colors || "#2a78d6", borderColor: "#2a78d6", borderRadius: 4,
+        borderSkipped: false, maxBarThickness: 28}))},
+      options: {indexAxis: horizontal ? "y" : "x", maintainAspectRatio: false,
+        plugins: {legend: {display: c.series.length > 1},
+          tooltip: {rtl: rtl, callbacks: {label: ctx => `${ctx.dataset.label}: ${nf.format(ctx.parsed[horizontal ? "x" : "y"])} ${c.unit}`}}},
+        scales: {x: {reverse: rtl && horizontal, grid: {display: !horizontal ? false : true, color: "#eee"}, ticks: {callback: function(v){ return horizontal ? nf.format(v) : this.getLabelForValue(v); }}},
+                 y: {position: rtl ? "right" : "left", grid: {display: horizontal ? false : true, color: "#eee"}, ticks: {callback: function(v){ if (!horizontal) return nf.format(v); const l = this.getLabelForValue(v); return l.length > 30 ? l.slice(0, 29) + "…" : l; }}}}}});
+  }
+})();
+</script>{% endblock %}

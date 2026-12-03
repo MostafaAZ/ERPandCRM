@@ -67,7 +67,8 @@ registry.register_seed(_seed, order=40)
 
 
 def _seed_bank(company, stdout):
-    from .demo import seed_bank, seed_opening
+    from .demo import redate_stock_entries, seed_bank, seed_opening
+    redate_stock_entries(company)
     seed_opening(company, stdout)
     seed_bank(company, stdout)
 

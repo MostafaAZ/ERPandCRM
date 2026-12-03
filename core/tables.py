@@ -154,6 +154,8 @@ def table_view(request, title, qs, columns, *, filters=(), search=(), per_page=5
         if fmt == "xlsx":
             return excel_response(f"{name}.xlsx", title, tables, request, ftext)
         return pdf_response(f"{name}.pdf", title, tables, request, ftext)
+    if hasattr(qs, "ordered") and not qs.ordered:
+        qs = qs.order_by("-pk")  # stable pages when the list has no ordering of its own
     page = Paginator(qs, per_page).get_page(request.GET.get("page"))
     rows = []
     for obj in page:

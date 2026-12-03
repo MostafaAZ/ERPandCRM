@@ -39,6 +39,9 @@ Newest decisions at the bottom of each section.
   layer is created. The CRM should not need them.
 - **Menu sections the ERP uses:** `sales` (30), `purchase` (40), `inventory` (50),
   `accounting` (60), `reporting` (80). The CRM may add items to `sales` with the same key.
+- **Foundation changes (reporting step):** `FoundationTestCase.assert_nav_pages_render`
+  takes `language="ar"` to run the screens in Arabic; `table_view` orders an
+  unordered list by newest first so pages are stable.
 - **Customer commercial terms** (pricelist, payment term, credit limit, credit
   hold) live in `sales.CustomerTerms`, not on `contacts.Partner`.
 
@@ -161,6 +164,28 @@ Newest decisions at the bottom of each section.
 28. **Tax report** sums posted tax lines and their bases per tax for a period
     (the figures for the Egyptian VAT return). Filing and the ETA link are
     not built (see below).
+
+29. **Reporting is computed live** from the ERP's records, with no stored
+    snapshots: executive briefing, stock health, write-offs and recovery, each
+    with Excel and PDF export. Value at risk is stock at cost in lots that are
+    expired or inside `near_expiry_days`; "projected unsold" is the part that
+    will not sell before the minimum sellable shelf life at the 12-month sales
+    rate, earliest expiry first. Sell-through = sold ÷ (sold + on hand) for the
+    period; days of cover = on hand ÷ average daily sales over the period.
+    Recovered value = accepted near-expiry offers at cost; recovered share =
+    recovered ÷ (recovered + written off). Forecast accuracy = 100 − weighted
+    error of the latest forecast for each complete month.
+30. **Built-in analysis first, AI optional.** Each dashboard has a rule-based
+    analysis (summary, findings, impact, recommendations with their basis,
+    risks) for the Chief Executive, Finance or General Manager view. With an
+    Anthropic API key (`ANTHROPIC_API_KEY` or `anthropic_api_key.txt`, never
+    committed), management, the GM and finance can ask Claude for a deeper
+    analysis of the same figures, in English or Arabic. Claude gets KPIs, chart
+    series and product/lot tables only, no customer names. Answers are cached
+    six hours and every request is audited.
+31. **Demo stock entries carry the transfer's date.** The inventory demo
+    back-dates its transfers; the late accounting seed gives their stock
+    journal entries the same date so the period P&L is right.
 
 ## Later items (documented, not built)
 

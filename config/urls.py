@@ -13,5 +13,6 @@ urlpatterns = [
     path("purchase/", include("purchase.urls")),
     path("planning/", include("planning.urls")),
     path("sales/", include("sales.urls")),
+    path("reporting/", include("reporting.urls")),
     # CRM app URLs go below this line
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
