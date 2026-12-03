@@ -16,13 +16,10 @@ netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul 2>nul && (
     exit /b 0
 )
 
-rem Prefer a Python that every requirement has ready-made packages for, so
-rem nothing has to be compiled. The newest Python may not have them yet.
+rem Use the computer's default Python 3 (the newest installed).
 set "PY="
-where py >nul 2>nul && (
-    for %%V in (3.13 3.12 3.11) do if not defined PY py -%%V -c "pass" >nul 2>nul && set "PY=py -%%V"
-    if not defined PY set "PY=py -3"
-)
+where py >nul 2>nul && set "PY=py -3"
+if defined PY_VERSION where py >nul 2>nul && set "PY=py -%PY_VERSION%"
 if not defined PY where python >nul 2>nul && set "PY=python"
 if not defined PY goto :nopython
 %PY% -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" || goto :oldpython
@@ -94,9 +91,10 @@ exit /b 1
 del ".setup.lock" >nul 2>nul
 echo.
 echo Installing the requirements failed. Scroll up to see the error.
-echo If it says no matching distribution was found, your Python is too new
-echo for some packages: install Python 3.13 from https://www.python.org/downloads/
-echo and run this file again.
+echo If it says no matching distribution was found, a package has no ready-made
+echo version for this Python yet: install the previous Python version from
+echo https://www.python.org/downloads/ as well and run this file again with
+echo PY_VERSION set, for example: set PY_VERSION=3.14
 pause
 exit /b 1
 
