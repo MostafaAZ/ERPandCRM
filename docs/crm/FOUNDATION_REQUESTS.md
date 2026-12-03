@@ -49,3 +49,13 @@ for vaccines and medicaments and another for feed additives.
 
 Lost reasons reuse `core.ReasonCode` with kind `lost-reason` (already seeded).
 No change needed; noted so the kind is not renamed.
+
+## 6. Exact-match navigation items
+
+The shell marks a menu item active when the page path starts with the item's
+URL. A module's start page at the module root (`/crm/`) is therefore marked
+active on every page of the module, next to the page actually open.
+
+- **Request:** an `exact=True` option on `NavItem`, or matching on the
+  longest URL only.
+- **Workaround:** "My CRM" is served at `/crm/my/`; `/crm/` redirects there.
