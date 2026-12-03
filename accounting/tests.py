@@ -254,3 +254,157 @@ class ScreenTests(AccountingTestCase):
         r = c.post("/accounting/settings/", {"template": "generic"})
         self.assertEqual(r.status_code, 302)
         self.assertIsNotNone(S.settings_for(other))
+
+
+class ReportTests(AccountingTestCase):
+    def setUp(self):
+        super().setUp()
+        from datetime import date
+        self.year = date(TODAY().year, 1, 1)
+        # Capital paid in, a sale, a bill and a bank charge.
+        S.create_entry(self.company, self.bank, self.year, [
+            {"account": self.acc("1100"), "balance": 10000},
+            {"account": self.acc("3100"), "balance": -10000}], user=None)
+        inv = S.create_invoice(self.company, Invoice.OUT_INVOICE, self.customer, [
+            {"description": "Service", "quantity": 1, "price_unit": 1000}],
+            invoice_date=TODAY() - timedelta(days=45), payment_term=None)
+        S.post_invoice(None, inv)
+        exp = S.create_invoice(self.company, Invoice.IN_INVOICE, self.vendor, [
+            {"description": "Rent", "quantity": 1, "price_unit": 400,
+             "account": self.acc("6200"), "taxes": []}], ref="R-1",
+            invoice_date=TODAY() - timedelta(days=5))
+        S.post_invoice(None, exp)
+        self.inv, self.exp = inv, exp
+
+    def test_trial_balance_balances(self):
+        from . import reports as RP
+        rows, tot = RP.trial_balance(self.company, self.year, TODAY())
+        self.assertEqual(tot["debit"], tot["credit"])
+        self.assertEqual(tot["closing"], 0)
+
+    def test_profit_and_loss_and_balance_sheet(self):
+        from . import reports as RP
+        pl = RP.profit_and_loss(self.company, self.year, TODAY())
+        self.assertEqual(pl["gross"], 1000)
+        self.assertEqual(pl["net"], 600)
+        bs = RP.balance_sheet(self.company, TODAY())
+        self.assertEqual(bs["difference"], 0)
+        self.assertEqual(bs["assets"], Decimal("11140.00"))  # bank + receivable with VAT
+
+    def test_previous_years_go_to_retained_earnings(self):
+        from datetime import date
+        from . import reports as RP
+        last = date(TODAY().year - 1, 6, 30)
+        S.create_entry(self.company, self.bank, last, [
+            {"account": self.acc("1100"), "balance": 500},
+            {"account": self.acc("4100"), "balance": -500}])
+        bs = RP.balance_sheet(self.company, TODAY())
+        eq = bs["sections"][2]["groups"][-1]["lines"]
+        self.assertEqual(eq[0][1], 500)  # retained earnings
+        self.assertEqual(eq[1][1], 600)  # this year
+        self.assertEqual(bs["difference"], 0)
+        # This year's P&L does not include last year's sale.
+        rows, _ = RP.trial_balance(self.company, self.year, TODAY())
+        sales = next(r for r in rows if r["account"].code == "4100")
+        self.assertEqual(sales["opening"], 0)
+
+    def test_aged_receivables(self):
+        from . import reports as RP
+        ag = RP.aged_balances(self.company, "receivable")
+        row = ag["rows"][0]
+        self.assertEqual(row[0], self.customer)
+        self.assertEqual(row[1][2], Decimal("1140.00"))  # 31–60 days past due
+        payables = RP.aged_balances(self.company, "payable")
+        self.assertEqual(payables["total"], Decimal("400.00"))
+
+    def test_tax_report(self):
+        from . import reports as RP
+        tr = RP.tax_report(self.company, self.year, TODAY())
+        self.assertEqual(tr["output"], Decimal("140.00"))
+        self.assertEqual(tr["rows"][-1]["base"] if tr["rows"][-1]["tax"].scope == "sale"
+                         else tr["rows"][0]["base"], Decimal("1000.00"))
+
+    def test_report_screens(self):
+        c = self.client_for("accountant")
+        for url in ["/accounting/reports/", "/accounting/reports/trial-balance/",
+                    "/accounting/reports/ledger/", f"/accounting/reports/ledger/?account="
+                    f"{self.acc('1200').pk}&from=2000-01-01",
+                    f"/accounting/reports/ledger/?partner={self.customer.pk}&from=2000-01-01",
+                    "/accounting/reports/profit-loss/", "/accounting/reports/balance-sheet/",
+                    "/accounting/reports/aged/?kind=payable", "/accounting/reports/tax/",
+                    "/accounting/reports/trial-balance/?export=xlsx",
+                    "/accounting/reports/profit-loss/?export=pdf",
+                    "/accounting/reports/balance-sheet/?export=xlsx"]:
+            with self.subTest(url=url):
+                self.assertEqual(c.get(url).status_code, 200)
+
+
+class BankStatementTests(AccountingTestCase):
+    def upload(self, text):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile("statement.csv", text.encode())
+
+    def invoice(self, amount):
+        inv = S.create_invoice(self.company, Invoice.OUT_INVOICE, self.customer, [
+            {"description": "x", "quantity": 1, "price_unit": amount, "taxes": []}])
+        return S.post_invoice(None, inv) or inv
+
+    def test_import_suggest_and_match(self):
+        from . import bank as B
+        inv = self.invoice(500)
+        paid = self.invoice(300)
+        pay = S.register_payment(None, [paid], self.bank, date=TODAY())
+        st = B.import_statement(self.company, None, self.bank, self.upload(
+            f"Date,Description,Reference,Debit,Credit\n"
+            f"{TODAY()},Transfer from Farm,{inv.name},,500.00\n"
+            f"{TODAY()},Farm payment,,,300.00\n"
+            f"{TODAY()},Monthly fee,,25.00,\n"), balance_start=0, balance_end=775)
+        self.assertEqual(B.statement_difference(st), 0)
+        l1, l2, l3 = st.lines.order_by("id")
+        items, invs = B.suggestions(l1)
+        self.assertEqual(invs, [inv])
+        B.match_invoices(None, l1, invs)
+        inv.refresh_from_db()
+        self.assertEqual(inv.payment_state, Invoice.PAID)
+        items, _ = B.suggestions(l2)
+        self.assertEqual([i.entry for i in items], [pay.entry])
+        B.match_items(None, l2, items)
+        B.write_off(None, l3, self.acc("6600"), "Bank fee")
+        self.assertEqual(self.balance("6600"), 25)
+        self.assertFalse(st.lines.filter(is_reconciled=False).exists())
+        self.assertFalse(B.outstanding_items(self.bank).exists())
+        # Importing the same file again adds nothing.
+        with self.assertRaises(ValidationError):
+            B.import_statement(self.company, None, self.bank, self.upload(
+                f"Date,Description,Reference,Debit,Credit\n"
+                f"{TODAY()},Monthly fee,,25.00,\n"))
+        # Undoing the bank fee reverses it.
+        B.unmatch(None, l3)
+        self.assertEqual(self.balance("6600"), 0)
+        self.assertFalse(B.outstanding_items(self.bank).exists())
+
+    def test_match_amount_must_agree(self):
+        from . import bank as B
+        paid = self.invoice(300)
+        S.register_payment(None, [paid], self.bank, date=TODAY())
+        st = B.import_statement(self.company, None, self.bank, self.upload(
+            f"Date,Description,Amount\n{TODAY()},Partial,250\n"))
+        with self.assertRaises(ValidationError):
+            B.match_items(None, st.lines.get(), B.outstanding_items(self.bank))
+
+    def test_statement_screens(self):
+        from . import bank as B
+        self.invoice(500)
+        st = B.import_statement(self.company, None, self.bank, self.upload(
+            f"Date,Description,Amount\n{TODAY()},Transfer from Farm,500\n"))
+        c = self.client_for("accountant")
+        for url in ["/accounting/statements/", "/accounting/statements/import/",
+                    st.get_absolute_url()]:
+            with self.subTest(url=url):
+                self.assertEqual(c.get(url).status_code, 200)
+        line = st.lines.get()
+        inv = Invoice.objects.get(kind=Invoice.OUT_INVOICE)
+        c.post(st.get_absolute_url(), {"line": line.pk, "action": "invoices",
+                                       "invoice": inv.pk})
+        line.refresh_from_db()
+        self.assertTrue(line.is_reconciled)

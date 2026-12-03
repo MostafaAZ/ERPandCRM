@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}{% load core_tags %}
+{% block title %}{{ st }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">Bank statement {{ st }}</h1><span class="text-muted small">{{ st.journal }} · {{ st.date|date:"d M Y" }}{% if st.file_name %} · {{ st.file_name }}{% endif %}</span></div>
+<div class="row g-3 mb-3">
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Opening</div><div class="h5 mb-0">{{ st.balance_start|money }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Closing (bank)</div><div class="h5 mb-0">{{ st.balance_end|money }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Difference</div><div class="h5 mb-0{% if difference %} text-danger{% endif %}">{{ difference|money }}</div></div></div></div>
+<div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Lines to match</div><div class="h5 mb-0">{{ todo }}</div></div></div></div>
+</div>
+{% if difference %}<div class="alert alert-warning py-2 small">Opening balance plus the lines does not equal the bank's closing balance: a line may be missing from the file.</div>{% endif %}
+{% for x in lines %}{% with ln=x.line %}
+<div class="card mb-2" id="line-{{ ln.pk }}"><div class="card-body py-2">
+<div class="d-flex flex-wrap gap-2 align-items-center small"><span class="text-muted">{{ ln.date|date:"d M Y" }}</span><strong>{{ ln.label }}</strong>{% if ln.ref %}<span class="text-muted">{{ ln.ref }}</span>{% endif %}{% if ln.partner_name %}<span>{{ ln.partner|default:ln.partner_name }}</span>{% endif %}
+<span class="ms-auto fw-semibold {% if ln.amount < 0 %}text-danger{% else %}text-success{% endif %}">{{ ln.amount|money }}</span>
+{% if ln.is_reconciled %}<span class="badge text-bg-success">Matched</span>{% endif %}</div>
+{% if ln.is_reconciled %}
+<div class="small mt-1">With {% for it in x.matched %}<a href="{{ it.entry.get_absolute_url }}">{{ it.entry.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+{% if can %}<form method="post" class="d-inline ms-2">{% csrf_token %}<input type="hidden" name="line" value="{{ ln.pk }}"><button name="action" value="unmatch" class="btn btn-link btn-sm p-0">Undo</button></form>{% endif %}</div>
+{% elif can %}
+<div class="row g-2 mt-1 small">
+<div class="col-lg-4"><form method="post">{% csrf_token %}<input type="hidden" name="line" value="{{ ln.pk }}"><div class="text-muted mb-1">Recorded payments</div>
+{% for it in x.items %}<div class="form-check"><input class="form-check-input" type="checkbox" name="item" value="{{ it.pk }}" id="i{{ ln.pk }}-{{ it.pk }}"{% if forloop.first %} checked{% endif %}><label class="form-check-label" for="i{{ ln.pk }}-{{ it.pk }}">{{ it.date|date:"d M" }} {{ it.entry.name }} {{ it.partner|default:"" }} {{ it.balance|money }}</label></div>{% empty %}<div class="text-muted">None with this amount.</div>{% endfor %}
+<details class="mt-1"><summary class="text-muted">Other open items</summary>{% for it in outstanding %}<div class="form-check"><input class="form-check-input" type="checkbox" name="item" value="{{ it.pk }}" id="o{{ ln.pk }}-{{ it.pk }}"><label class="form-check-label" for="o{{ ln.pk }}-{{ it.pk }}">{{ it.date|date:"d M" }} {{ it.entry.name }} {{ it.partner|default:"" }} {{ it.balance|money }}</label></div>{% empty %}<div class="text-muted">None.</div>{% endfor %}</details>
+<button name="action" value="items" class="btn btn-sm btn-outline-primary mt-1">Match</button></form></div>
+<div class="col-lg-4"><form method="post">{% csrf_token %}<input type="hidden" name="line" value="{{ ln.pk }}"><div class="text-muted mb-1">Open {% if ln.amount > 0 %}invoices{% else %}bills{% endif %} (records the payment)</div>
+{% for inv in x.invoices %}<div class="form-check"><input class="form-check-input" type="checkbox" name="invoice" value="{{ inv.pk }}" id="v{{ ln.pk }}-{{ inv.pk }}"{% if forloop.first %} checked{% endif %}><label class="form-check-label" for="v{{ ln.pk }}-{{ inv.pk }}">{{ inv.name }} {{ inv.partner }} · due {{ inv.amount_residual|money }}</label></div>{% empty %}<div class="text-muted">No likely match.</div>{% endfor %}
+{% if x.invoices %}<button name="action" value="invoices" class="btn btn-sm btn-outline-primary mt-1">Pay and match</button>{% endif %}</form></div>
+<div class="col-lg-4"><form method="post">{% csrf_token %}<input type="hidden" name="line" value="{{ ln.pk }}"><div class="text-muted mb-1">Book to an account (charges, interest)</div>
+<select name="account" class="form-select form-select-sm mb-1">{% for a in accounts %}<option value="{{ a.pk }}">{{ a }}</option>{% endfor %}</select>
+<input name="label" class="form-control form-control-sm mb-1" placeholder="Label" value="{{ ln.label }}">
+<button name="action" value="writeoff" class="btn btn-sm btn-outline-secondary">Book</button></form></div>
+</div>{% endif %}
+</div></div>{% endwith %}{% endfor %}
+<a class="btn btn-sm btn-outline-secondary mt-2" href="/accounting/statements/">Back to statements</a>
+{% endblock %}

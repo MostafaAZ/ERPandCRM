@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views as v
+from . import views_reports as vr
 
 app_name = "accounting"
 
@@ -31,4 +32,14 @@ urlpatterns = [
     path("terms/new/", v.term_edit, name="term_new"),
     path("terms/<int:pk>/", v.term_edit, name="term_edit"),
     path("settings/", v.settings_view, name="settings"),
+    path("statements/", vr.statements, name="statements"),
+    path("statements/import/", vr.statement_import, name="statement_import"),
+    path("statements/<int:pk>/", vr.statement_detail, name="statement"),
+    path("reports/", vr.reports_index, name="reports"),
+    path("reports/trial-balance/", vr.trial_balance, name="trial_balance"),
+    path("reports/ledger/", vr.ledger, name="ledger"),
+    path("reports/profit-loss/", vr.profit_loss, name="profit_loss"),
+    path("reports/balance-sheet/", vr.balance_sheet, name="balance_sheet"),
+    path("reports/aged/", vr.aged, name="aged"),
+    path("reports/tax/", vr.tax, name="tax_report"),
 ]

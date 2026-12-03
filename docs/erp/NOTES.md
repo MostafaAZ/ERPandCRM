@@ -145,6 +145,22 @@ Newest decisions at the bottom of each section.
     against the posted invoice. Finance checks and validates it. The credit
     does not depend on the QA outcome. Returns are internal only (no customer
     portal in phase 1).
+25. **Fiscal year = calendar year.** Reports need no closing entry. Income and
+    expense accounts start each year at zero, and the balance sheet shows
+    earlier years' results as retained earnings next to this year's result.
+    A configurable fiscal year and a year-end closing entry can be added later.
+26. **Aged balances use today's open amounts.** Items are grouped by days past
+    due at the chosen date. Ageing "as it stood" on a past date (rebuilt from
+    matching history) is not built.
+27. **Bank reconciliation matches bank-account lines, not invoices.** Payments
+    post straight to the bank account. A statement line is matched to the
+    posted bank items it represents (`JournalItem.statement_line`), or it
+    pays open invoices (recording the payment), or it is booked to another
+    account such as bank charges. Undoing a booked line reverses its entry.
+    Re-importing the same lines is ignored.
+28. **Tax report** sums posted tax lines and their bases per tax for a period
+    (the figures for the Egyptian VAT return). Filing and the ETA link are
+    not built (see below).
 
 ## Later items (documented, not built)
 

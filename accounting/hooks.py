@@ -22,7 +22,9 @@ registry.register_nav("accounting", "Accounting", "bi-journal-text", order=60, i
     NavItem("Customer invoices", "accounting:invoices", roles=R.VIEW, order=10),
     NavItem("Vendor bills", "accounting:bills", roles=R.VIEW + ("procurement",), order=11),
     NavItem("Payments", "accounting:payments", roles=R.VIEW, order=12),
+    NavItem("Bank statements", "accounting:statements", roles=R.VIEW, order=13),
     NavItem("Journal entries", "accounting:entries", roles=R.VIEW, order=20),
+    NavItem("Financial reports", "accounting:reports", roles=R.VIEW, order=30),
     NavItem("Chart of accounts", "accounting:accounts", roles=R.VIEW, order=40),
     NavItem("Journals", "accounting:journals", roles=R.VIEW, order=41),
     NavItem("Taxes", "accounting:taxes", roles=R.VIEW, order=42),
@@ -62,3 +64,12 @@ def _seed(company, stdout):
 
 
 registry.register_seed(_seed, order=40)
+
+
+def _seed_bank(company, stdout):
+    from .demo import seed_bank, seed_opening
+    seed_opening(company, stdout)
+    seed_bank(company, stdout)
+
+
+registry.register_seed(_seed_bank, order=95)

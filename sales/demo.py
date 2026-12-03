@@ -33,6 +33,33 @@ def _deliver(so, user):
     return I.validate_picking(user, p)
 
 
+def _invoice_past_deliveries(company, user, bank, today):
+    """The inventory demo ships a year of sales without orders; invoice them
+    at their delivery date (paid after 30 days, except the last two months)."""
+    from accounting import services as A
+    from accounting.models import Invoice
+
+    for p in Picking.objects.for_company(company).filter(
+            kind=Picking.DELIVERY, state=Picking.DONE, origin="Demo sale").select_related(
+            "partner").order_by("done_at"):
+        when = timezone.localdate(p.done_at)
+        rows = []
+        for m in p.moves.filter(state="done").select_related("product"):
+            lots = "; ".join(f"{ml.lot.name} exp. {ml.lot.expiry_date:%m/%Y} × {ml.quantity:g}"
+                             for ml in m.lines.select_related("lot") if ml.lot)
+            rows.append({"product": m.product, "description": m.product.name,
+                         "quantity": m.quantity, "price_unit": m.product.list_price,
+                         "lot_info": lots})
+        if not rows or p.partner is None:
+            continue
+        inv = A.create_invoice(company, Invoice.OUT_INVOICE, p.partner, rows, user=user,
+                               invoice_date=when, origin=p.name)
+        A.post_invoice(user, inv)
+        if bank and (today - when).days > 60:
+            A.register_payment(user, [inv], bank, date=when + timedelta(days=30),
+                               ref=f"Payment {inv.name}")
+
+
 def seed(company, stdout):
     if Pricelist.objects.for_company(company).exists():
         return
@@ -70,8 +97,8 @@ def seed(company, stdout):
     CustomerTerms.objects.create(company=company, partner=big, pricelist=key,
                                  payment_term=terms30, credit_limit=Decimal("400000"),
                                  min_shelf_life_days=180)
-    CustomerTerms.objects.create(company=company, partner=mid, pricelist=dist,
-                                 payment_term=terms30, credit_limit=Decimal("20000"))
+    mid_terms = CustomerTerms.objects.create(company=company, partner=mid, pricelist=dist,
+                                             payment_term=terms30)
     CustomerTerms.objects.create(company=company, partner=held, on_hold=True,
                                  hold_reason="Two invoices more than 90 days overdue (demo)")
     bank = Journal.objects.for_company(company).filter(kind=Journal.BANK).first()
@@ -81,6 +108,7 @@ def seed(company, stdout):
                 if sku in products]
         return S.create_order(company, customer, rows, user=user, **kw) if rows else None
 
+    _invoice_past_deliveries(company, fin, bank, today)
     n = 0
     # 1. Delivered, invoiced 40 days ago and paid.
     vac_buyer = cold[0] if cold else big
@@ -124,7 +152,11 @@ def seed(company, stdout):
     if so:
         S.confirm_order(rep, so)
         n += 1
-    # 5. Waiting for the sales manager: a deep discount.
+    # 5. Waiting for approval: a deep discount, and the customer's credit limit
+    # (set just above what it owes now) would be exceeded.
+    owed = S.credit_exposure(company, mid)
+    mid_terms.credit_limit = ((owed + 5000) / 1000).quantize(Decimal(1)) * 1000
+    mid_terms.save(update_fields=["credit_limit"])
     so = order(mid, [("ANT-OXY-100", 100, {"discount": Decimal(18)})], user=rep2,
                salesperson=rep2, origin="Price match request (demo)")
     if so:
