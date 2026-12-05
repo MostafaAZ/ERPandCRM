@@ -41,9 +41,9 @@ registry.register_nav("purchase", "Purchase", "bi-bag", order=40, items=[
     NavItem("Purchase orders", "purchase:orders", roles=R.VIEW, order=11),
     NavItem("To approve", "purchase:to_approve", roles=R.APPROVE, badge=_to_approve, order=12),
     NavItem("To bill", "purchase:to_bill", roles=R.BILL, order=13),
-    NavItem("Vendor prices", "purchase:prices", roles=R.VIEW, order=20),
+    NavItem("Vendor prices", "purchase:prices", roles=R.VIEW, order=20, group="config"),
     NavItem("Vendors", "purchase:vendors", roles=R.VIEW, order=21),
-    NavItem("Purchase analysis", "purchase:analysis", roles=R.ANALYSIS, order=30),
+    NavItem("Purchase analysis", "purchase:analysis", roles=R.ANALYSIS, order=30, group="reports"),
 ])
 
 

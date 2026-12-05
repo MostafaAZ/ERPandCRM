@@ -1,6 +1,15 @@
+{% load i18n %}{% comment %}
+Line table with add / remove row and, when ``qty`` and ``price`` name two
+fields, a live line total and grand total.
+{% include "core/_formset.html" with formset=fs.formset qty="quantity" price="price_unit" %}
+{% endcomment %}<div class="lines" data-formset="{{ formset.prefix }}" {% if qty and price %}data-qty="{{ qty }}" data-price="{{ price }}"{% endif %}>
 {{ formset.management_form }}
 {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
-<div class="table-responsive"><table class="table table-sm align-middle">
-<thead><tr>{% for f in formset.empty_form.visible_fields %}<th class="small">{{ f.label }}</th>{% endfor %}</tr></thead>
-<tbody>{% for form in formset %}<tr>{% for h in form.hidden_fields %}{{ h }}{% endfor %}{% for f in form.visible_fields %}<td>{{ f }}{% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+<div class="table-scroll"><table class="table table-sm align-middle lines-table">
+<thead><tr>{% for f in formset.empty_form.visible_fields %}{% if f.name != "DELETE" %}<th scope="col">{{ f.label }}{% if f.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</th>{% endif %}{% endfor %}{% if qty and price %}<th class="text-end" scope="col">{% translate "Line total" %}</th>{% endif %}<th scope="col"><span class="visually-hidden">{% translate "Remove" %}</span></th></tr></thead>
+<tbody>{% for form in formset %}<tr class="{% if form.DELETE.value %}is-removed{% endif %}">{% for h in form.hidden_fields %}{{ h }}{% endfor %}{% for f in form.visible_fields %}{% if f.name == "DELETE" %}<td hidden>{{ f }}</td>{% else %}<td>{{ f }}{% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endif %}{% endfor %}{% if form.non_field_errors %}<td class="text-danger small">{{ form.non_field_errors }}</td>{% endif %}{% if qty and price %}<td class="text-end text-nowrap line-total"></td>{% endif %}<td class="text-end">{% if formset.can_delete %}<button type="button" class="btn btn-icon btn-sm" data-remove-row title="{% translate 'Remove line' %}" aria-label="{% translate 'Remove line' %}"><i class="bi bi-trash3"></i></button>{% endif %}</td></tr>{% endfor %}</tbody>
+{% if qty and price %}<tfoot><tr><td colspan="{{ formset.empty_form.visible_fields|length }}" class="text-end fw-semibold">{% translate "Total" %}</td><td class="text-end fw-semibold text-nowrap lines-total"></td><td></td></tr></tfoot>{% endif %}
 </table></div>
+<template>{% with form=formset.empty_form %}<tr>{% for h in form.hidden_fields %}{{ h }}{% endfor %}{% for f in form.visible_fields %}{% if f.name == "DELETE" %}<td hidden>{{ f }}</td>{% else %}<td>{{ f }}</td>{% endif %}{% endfor %}{% if qty and price %}<td class="text-end text-nowrap line-total"></td>{% endif %}<td class="text-end"><button type="button" class="btn btn-icon btn-sm" data-remove-row title="{% translate 'Remove line' %}" aria-label="{% translate 'Remove line' %}"><i class="bi bi-trash3"></i></button></td></tr>{% endwith %}</template>
+<button type="button" class="btn btn-sm btn-outline-primary" data-add-row><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "Add a line" %}</button>
+</div>

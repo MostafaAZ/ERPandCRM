@@ -24,4 +24,10 @@ class CompanyMiddleware:
             if company is None:
                 company = allowed.first()
             request.company = company
-        return self.get_response(request)
+        response = self.get_response(request)
+        try:
+            from .recent import record_view
+            record_view(request, response)
+        except Exception:  # remembering a page must never break it
+            pass
+        return response

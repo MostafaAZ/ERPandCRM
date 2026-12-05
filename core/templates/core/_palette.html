@@ -1,0 +1,15 @@
+{% load i18n %}<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="{% translate 'Go to' %}"
+     data-url="{% url 'core:palette' %}" data-search-url="/search/"
+     data-t-pages="{% translate 'Pages' %}" data-t-records="{% translate 'Records' %}"
+     data-t-recent="{% translate 'Recently viewed' %}" data-t-none="{% translate 'No matches. Press Enter to search everything.' %}"
+     data-t-all="{% translate 'Search everything for' %}" data-t-hint="{% translate 'Type a page name, a document number or a name.' %}">
+  <div class="palette-box">
+    <div class="palette-input">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="palette-q" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="{% translate 'Go to a page or find a record…' %}">
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="palette-list" class="palette-list" role="listbox" aria-label="{% translate 'Results' %}"></ul>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> {% translate "move" %}</span><span><kbd>Enter</kbd> {% translate "open" %}</span><span><kbd>Esc</kbd> {% translate "close" %}</span></div>
+  </div>
+</div>

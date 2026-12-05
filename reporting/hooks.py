@@ -8,9 +8,6 @@ registry.register_nav("reporting", "Reporting", "bi-graph-up-arrow", order=80, i
     NavItem("Executive briefing", "reporting:executive", roles=R.EXECUTIVE, order=10),
     NavItem("Stock health", "reporting:stock", roles=R.STOCK, order=20),
     NavItem("Write-offs and recovery", "reporting:writeoffs", roles=R.WRITE_OFFS, order=30),
-    NavItem("Financial reports", "accounting:reports", roles=("admin", "management", "gm"),
-            order=40),
-    NavItem("Forecast accuracy", "planning:accuracy", roles=("management", "gm"), order=50),
 ])
 
 

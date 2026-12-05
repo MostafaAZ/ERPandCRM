@@ -24,9 +24,9 @@ def _to_decide(request):
 
 
 registry.register_nav("purchase", "Purchase", "bi-bag", order=40, items=[
-    NavItem("Sales history", "planning:history", roles=R.VIEW, order=50),
+    NavItem("Sales history", "planning:history", roles=R.VIEW, order=50, group="reports"),
     NavItem("Demand forecasts", "planning:forecasts", roles=R.VIEW, order=51),
-    NavItem("Forecast accuracy", "planning:accuracy", roles=R.VIEW, order=53),
+    NavItem("Forecast accuracy", "planning:accuracy", roles=R.VIEW, order=53, group="reports"),
     NavItem("Purchase plans", "planning:plans", roles=R.VIEW + R.DECIDE, badge=_to_decide,
             order=52),
 ])

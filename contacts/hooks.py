@@ -20,9 +20,9 @@ registry.register_nav("contacts", "Contacts", "bi-people", order=10, items=[
     NavItem("All contacts", "contacts:list", roles=VIEW_ROLES, order=0),
     NavItem("Licences", "contacts:licences", roles=VERIFY_ROLES, badge=_pending_licences,
             order=10),
-    NavItem("Business types", "contacts:types", roles=VIEW_ROLES, order=20),
-    NavItem("Tags", "contacts:tags", roles=VIEW_ROLES, order=30),
-    NavItem("Licence types", "contacts:licence_types", roles=VIEW_ROLES, order=40),
+    NavItem("Business types", "contacts:types", roles=VIEW_ROLES, order=20, group="config"),
+    NavItem("Tags", "contacts:tags", roles=VIEW_ROLES, order=30, group="config"),
+    NavItem("Licence types", "contacts:licence_types", roles=VIEW_ROLES, order=40, group="config"),
 ])
 
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 15:11+0200\n"
+"POT-Creation-Date: 2026-12-05 16:44+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,7 +38,7 @@ msgstr "كشوف الحساب البنكية"
 msgid "Journal entries"
 msgstr "القيود اليومية"
 
-#: accounting/hooks.py:27 reporting/hooks.py:11
+#: accounting/hooks.py:27
 msgid "Financial reports"
 msgstr "التقارير المالية"
 
@@ -106,8 +106,8 @@ msgstr "المرجع"
 msgid "Currency"
 msgstr "العملة"
 
-#: accounting/views.py:54 core/templates/core/table.html:32
-#: purchase/views.py:39 sales/views.py:49
+#: accounting/views.py:54 core/templates/core/_formset.html:11
+#: core/templates/core/table.html:16 purchase/views.py:39 sales/views.py:49
 msgid "Total"
 msgstr "الإجمالي"
 
@@ -294,15 +294,15 @@ msgstr "جهات الاتصال"
 msgid "Dashboard"
 msgstr "لوحة المتابعة"
 
-#: core/hooks.py:48
+#: core/hooks.py:48 core/templates/core/dashboard.html:43
 msgid "Reminders"
 msgstr "التذكيرات"
 
-#: core/hooks.py:49 core/templates/core/base.html:58
+#: core/hooks.py:49 core/templates/core/base.html:66
 msgid "Notifications"
 msgstr "الإشعارات"
 
-#: core/hooks.py:46
+#: core/hooks.py:46 core/templates/core/dashboard.html:2
 msgid "Home"
 msgstr "الرئيسية"
 
@@ -334,51 +334,400 @@ msgstr "سجل التدقيق"
 msgid "Settings"
 msgstr "الإعدادات"
 
-#: core/templates/core/base.html:44
-msgid "Search…"
-msgstr "بحث…"
+#: core/strings.py:7 crm/hooks.py:62
+msgid "Reports"
+msgstr "التقارير"
 
-#: core/templates/core/base.html:44 core/templates/core/table.html:17
+#: core/strings.py:7
+#| msgid "Notifications"
+msgid "Configuration"
+msgstr "الإعداد"
+
+#: core/strings.py:9
+msgid "Good morning"
+msgstr "صباح الخير"
+
+#: core/strings.py:9
+msgid "Good afternoon"
+msgstr "مساء الخير"
+
+#: core/strings.py:9
+msgid "Good evening"
+msgstr "مساء الخير"
+
+#: core/strings.py:11
+msgid "Nothing here yet."
+msgstr "لا توجد بيانات بعد."
+
+#: core/strings.py:11
+msgid "Nothing matches these filters."
+msgstr "لا شيء يطابق هذه المرشّحات."
+
+#: core/strings.py:12
+msgid "Nothing matches this search."
+msgstr "لا شيء يطابق هذا البحث."
+
+#: core/strings.py:12
+#| msgid "Nothing waiting"
+msgid "Nothing waiting for you right now."
+msgstr "لا شيء بانتظارك الآن."
+
+#: core/strings.py:13
+#| msgid "Nothing here yet."
+msgid "No changes recorded yet."
+msgstr "لم تُسجَّل أي تغييرات بعد."
+
+#: core/strings.py:13 core/templates/core/base.html:51
 msgid "Search"
 msgstr "بحث"
 
-#: core/templates/core/base.html:58
+#: core/strings.py:13 core/templates/core/crud_list.html:4
+msgid "New"
+msgstr "جديد"
+
+#: core/strings.py:15
+msgid "Save"
+msgstr "حفظ"
+
+#: core/strings.py:15
+msgid "Other details"
+msgstr "تفاصيل أخرى"
+
+#: core/strings.py:17
+msgid "Draft"
+msgstr "مسودة"
+
+#: core/strings.py:17
+msgid "Waiting"
+msgstr "بانتظار إجراء"
+
+#: core/strings.py:17
+#| msgid "Progress"
+msgid "In progress"
+msgstr "قيد التنفيذ"
+
+#: core/strings.py:17
+msgid "Done"
+msgstr "منجز"
+
+#: core/strings.py:17
+msgid "Cancelled or blocked"
+msgstr "ملغى أو موقوف"
+
+#: core/templates/core/_error_summary.html:2
+#, python-format
+msgid "Please correct %(n)s problem before saving"
+msgid_plural "Please correct %(n)s problems before saving"
+msgstr[0] "يُرجى تصحيح %(n)s مشكلة قبل الحفظ"
+msgstr[1] "يُرجى تصحيح %(n)s مشكلة قبل الحفظ"
+msgstr[2] "يُرجى تصحيح %(n)s مشكلة قبل الحفظ"
+msgstr[3] "يُرجى تصحيح %(n)s مشكلة قبل الحفظ"
+msgstr[4] "يُرجى تصحيح %(n)s مشكلة قبل الحفظ"
+msgstr[5] "يُرجى تصحيح %(n)s مشكلة قبل الحفظ"
+
+#: core/templates/core/_field.html:8 core/templates/core/form.html:15
+msgid "required"
+msgstr "مطلوب"
+
+#: core/templates/core/_formset.html:9
+msgid "Line total"
+msgstr "إجمالي السطر"
+
+#: core/templates/core/_formset.html:9
+msgid "Remove"
+msgstr "إزالة"
+
+#: core/templates/core/_formset.html:10 core/templates/core/_formset.html:13
+msgid "Remove line"
+msgstr "إزالة السطر"
+
+#: core/templates/core/_formset.html:14
+msgid "Add a line"
+msgstr "إضافة سطر"
+
+#: core/templates/core/_history.html:3
+msgid "System"
+msgstr "النظام"
+
+#: core/templates/core/_list_toolbar.html:8
+msgid "Filter the list"
+msgstr "تصفية القائمة"
+
+#: core/templates/core/_list_toolbar.html:10
+msgid "Search this list"
+msgstr "ابحث في هذه القائمة"
+
+#: core/templates/core/_list_toolbar.html:12
+msgid "all"
+msgstr "الكل"
+
+#: core/templates/core/_list_toolbar.html:17
+msgid "Apply"
+msgstr "تطبيق"
+
+#: core/templates/core/_list_toolbar.html:21
+#, python-format
+msgid "%(n)s result"
+msgid_plural "%(n)s results"
+msgstr[0] "لا نتائج"
+msgstr[1] "نتيجة واحدة"
+msgstr[2] "نتيجتان"
+msgstr[3] "%(n)s نتائج"
+msgstr[4] "%(n)s نتيجة"
+msgstr[5] "%(n)s نتيجة"
+
+#: core/templates/core/_list_toolbar.html:22
+msgid "Remove this filter"
+msgstr "إزالة هذا المرشّح"
+
+#: core/templates/core/_list_toolbar.html:23
+#| msgid "See all"
+msgid "Clear all"
+msgstr "مسح الكل"
+
+#: core/templates/core/_palette.html:1
+msgid "Go to"
+msgstr "انتقال إلى"
+
+#: core/templates/core/_palette.html:3 core/templates/core/table.html:20
+msgid "Pages"
+msgstr "الصفحات"
+
+#: core/templates/core/_palette.html:3
+#| msgid "Recovered share"
+msgid "Records"
+msgstr "السجلات"
+
+#: core/templates/core/_palette.html:4 core/templates/core/dashboard.html:27
+#| msgid "Received"
+msgid "Recently viewed"
+msgstr "شوهدت مؤخرًا"
+
+#: core/templates/core/_palette.html:4
+msgid "No matches. Press Enter to search everything."
+msgstr "لا نتائج مطابقة. اضغط Enter للبحث في كل شيء."
+
+#: core/templates/core/_palette.html:5
+msgid "Search everything for"
+msgstr "ابحث في كل شيء عن"
+
+#: core/templates/core/_palette.html:5
+msgid "Type a page name, a document number or a name."
+msgstr "اكتب اسم صفحة أو رقم مستند أو اسمًا."
+
+#: core/templates/core/_palette.html:9 core/templates/core/base.html:51
+msgid "Go to a page or find a record…"
+msgstr "انتقل إلى صفحة أو ابحث عن سجل…"
+
+#: core/templates/core/_palette.html:12
+msgid "Results"
+msgstr "النتائج"
+
+#: core/templates/core/_palette.html:13
+msgid "move"
+msgstr "تنقّل"
+
+#: core/templates/core/_palette.html:13
+msgid "open"
+msgstr "فتح"
+
+#: core/templates/core/_palette.html:13
+msgid "close"
+msgstr "إغلاق"
+
+#: core/templates/core/_status_steps.html:4
+msgid "Progress"
+msgstr "التقدّم"
+
+#: core/templates/core/_status_steps.html:4
+msgid "done"
+msgstr "تمّ"
+
+#: core/templates/core/_status_steps.html:4
+msgid "to do"
+msgstr "متبقٍّ"
+
+#: core/templates/core/base.html:13
+msgid "Skip to content"
+msgstr "تخطَّ إلى المحتوى"
+
+#: core/templates/core/base.html:22
+msgid "Main menu"
+msgstr "القائمة الرئيسية"
+
+#: core/templates/core/base.html:25
+#| msgid "Rules"
+msgid "Modules"
+msgstr "الوحدات"
+
+#: core/templates/core/base.html:30
+msgid "All modules"
+msgstr "كل الوحدات"
+
+#: core/templates/core/base.html:66 core/templates/core/dashboard.html:33
 msgid "See all"
 msgstr "عرض الكل"
 
-#: core/templates/core/base.html:60
+#: core/templates/core/base.html:68 core/templates/core/dashboard.html:36
 #, python-format
 msgid "%(t)s ago"
 msgstr "منذ %(t)s"
 
-#: core/templates/core/base.html:61
+#: core/templates/core/base.html:69
 msgid "You're all caught up."
 msgstr "لا جديد لديك."
 
-#: core/templates/core/base.html:67
+#: core/templates/core/base.html:75
 msgid "My profile"
 msgstr "ملفي الشخصي"
 
-#: core/templates/core/base.html:69
+#: core/templates/core/base.html:77
 msgid "Log out"
 msgstr "تسجيل الخروج"
 
-#: core/templates/core/table.html:19
-msgid "all"
-msgstr "الكل"
+#: core/templates/core/base.html:84
+msgid "Breadcrumb"
+msgstr "مسار التنقل"
 
-#: core/templates/core/table.html:23
-msgid "Filter"
-msgstr "تصفية"
+#: core/templates/core/crud_list.html:11
+msgid "Yes"
+msgstr "نعم"
 
-#: core/templates/core/table.html:30
-msgid "Nothing here yet."
-msgstr "لا توجد بيانات بعد."
+#: core/templates/core/crud_list.html:11
+#| msgid "Note"
+msgid "No"
+msgstr "لا"
 
-#: core/templates/core/table.html:36
+#: core/templates/core/dashboard.html:8
+msgid "Your modules"
+msgstr "وحداتك"
+
+#: core/templates/core/dashboard.html:13
+#, python-format
+msgid "%(n)s to do"
+msgid_plural "%(n)s to do"
+msgstr[0] "لا شيء متبقٍّ"
+msgstr[1] "مهمة واحدة"
+msgstr[2] "مهمتان"
+msgstr[3] "%(n)s مهام"
+msgstr[4] "%(n)s مهمة"
+msgstr[5] "%(n)s مهمة"
+
+#: core/templates/core/dashboard.html:13
+msgid "Nothing waiting"
+msgstr "لا شيء بانتظارك"
+
+#: core/templates/core/dashboard.html:20
+msgid "Your tasks"
+msgstr "مهامك"
+
+#: core/templates/core/dashboard.html:30
+msgid "Records you open appear here."
+msgstr "تظهر هنا السجلات التي تفتحها."
+
+#: core/templates/core/dashboard.html:33
+msgid "Latest alerts"
+msgstr "أحدث التنبيهات"
+
+#: core/templates/core/dashboard.html:37
+msgid "No new alerts."
+msgstr "لا توجد تنبيهات جديدة."
+
+#: core/templates/core/dashboard.html:43
+#, python-format
+#| msgid "See all"
+msgid "See all %(n)s"
+msgstr "عرض الكل (%(n)s)"
+
+#: core/templates/core/form.html:14
+#| msgid "Balance"
+msgid "Cancel"
+msgstr "إلغاء"
+
+#: core/templates/core/table.html:4
+msgid "More"
+msgstr "المزيد"
+
+#: core/templates/core/table.html:21
+msgid "Previous page"
+msgstr "الصفحة السابقة"
+
+#: core/templates/core/table.html:22
 #, python-format
 msgid "Page %(n)s of %(total)s"
 msgstr "صفحة %(n)s من %(total)s"
+
+#: core/templates/core/table.html:23
+msgid "Next page"
+msgstr "الصفحة التالية"
+
+#: crm/hooks.py:51
+msgid "My CRM"
+msgstr ""
+
+#: crm/hooks.py:52
+msgid "Pipeline"
+msgstr ""
+
+#: crm/hooks.py:53
+msgid "Leads"
+msgstr ""
+
+#: crm/hooks.py:54
+msgid "Opportunities"
+msgstr ""
+
+#: crm/hooks.py:55
+#, fuzzy
+#| msgid "Account"
+msgid "Accounts"
+msgstr "الحساب"
+
+#: crm/hooks.py:56
+#, fuzzy
+#| msgid "Active"
+msgid "Activities"
+msgstr "نشط"
+
+#: crm/hooks.py:57
+msgid "Calendar"
+msgstr ""
+
+#: crm/hooks.py:58
+msgid "Visit routes"
+msgstr ""
+
+#: crm/hooks.py:59
+msgid "Campaigns"
+msgstr ""
+
+#: crm/hooks.py:60
+#, fuzzy
+#| msgid "Statement"
+msgid "Segments"
+msgstr "الكشف"
+
+#: crm/hooks.py:61
+#, fuzzy
+#| msgid "Sales orders"
+msgid "Sales teams"
+msgstr "أوامر البيع"
+
+#: crm/hooks.py:63
+#, fuzzy
+#| msgid "Executive briefing"
+msgid "CRM briefing"
+msgstr "الموجز التنفيذي"
+
+#: crm/hooks.py:64
+#, fuzzy
+#| msgid "Settings"
+msgid "CRM settings"
+msgstr "الإعدادات"
+
+#: crm/hooks.py:50
+msgid "CRM"
+msgstr ""
 
 #: inventory/hooks.py:61
 msgid "Overview"
@@ -713,7 +1062,7 @@ msgstr "سجل المبيعات"
 msgid "Demand forecasts"
 msgstr "توقعات الطلب"
 
-#: planning/hooks.py:29 reporting/hooks.py:13 reporting/services.py:320
+#: planning/hooks.py:29 reporting/services.py:320
 msgid "Forecast accuracy"
 msgstr "دقة التوقعات"
 
@@ -1162,3 +1511,9 @@ msgstr "إيقاف ائتماني"
 #: sales/views.py:293
 msgid "Min. shelf life (days)"
 msgstr "أدنى صلاحية متبقية (أيام)"
+
+#~ msgid "Search…"
+#~ msgstr "بحث…"
+
+#~ msgid "Filter"
+#~ msgstr "تصفية"

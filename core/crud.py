@@ -12,8 +12,11 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from urllib.parse import urlencode
+
 from .access import role_required
 from .services import audit
+from .tables import db_path
 
 
 class Crud:
@@ -52,12 +55,35 @@ class Crud:
                 for f in self.search:
                     cond |= Q(**{f + "__icontains": q})
                 qs = qs.filter(cond)
+            sort = request.GET.get("sort", "")
+            keys = {db_path(self.model, f): label for label, f in self.columns
+                    if isinstance(f, str) and db_path(self.model, f)}
+            if sort.lstrip("-") in keys:
+                qs = qs.order_by(sort, "pk")
+            else:
+                sort = ""
+            if not qs.ordered:
+                qs = qs.order_by("pk")
             page = Paginator(qs, self.per_page).get_page(request.GET.get("page"))
+            can_edit = request.user.has_role(*self.edit_roles)
+            headers = []
+            for label, f in self.columns:
+                key = db_path(self.model, f) if isinstance(f, str) else None
+                h = {"label": label, "sort": None, "dir": ""}
+                if key:
+                    h["sort"] = "?" + urlencode({k: v for k, v in (
+                        ("q", q), ("sort", f"-{key}" if sort == key else key)) if v})
+                    h["dir"] = "asc" if sort == key else "desc" if sort == f"-{key}" else ""
+                headers.append(h)
+            chips = [{"label": "Search", "value": q, "remove": "?" + (
+                f"sort={sort}" if sort else "")}] if q else []
             return render(request, "core/crud_list.html", {
                 "title": self.title, "page_obj": page, "columns": self.columns, "q": q,
-                "searchable": bool(self.search),
-                "can_edit": request.user.has_role(*self.edit_roles),
-                "base": self.base,
+                "searchable": bool(self.search), "can_edit": can_edit,
+                "base": self.base, "headers": headers, "chips": chips, "sort": sort,
+                "count": page.paginator.count, "filters": [], "export": False,
+                "clear_url": "?", "new_label": f"New {self.singular}",
+                "row_url": self.base if (can_edit or self.detail) else "",
             })
         return view
 
@@ -80,8 +106,18 @@ class Crud:
                 return redirect(self.after_save(item, new))
             return render(request, "core/form.html", {
                 "title": (f"Edit {self.singular}: {obj}" if obj else f"New {self.singular}"),
-                "form": form, "back": self.base, "multipart": True})
+                "form": form, "back": self.base, "multipart": True,
+                "breadcrumbs": self.breadcrumbs(request)})
         return view
+
+    def breadcrumbs(self, request):
+        """Module > this list, so a form shows where it belongs."""
+        from .context_processors import active_nav, build_nav
+
+        module, page = active_nav(build_nav(request))
+        crumbs = [(module["title"], module["url"])] if module and module["key"] != "home" else []
+        label = page["label"] if page and page["url"] == self.base else self.title
+        return crumbs + [(label, self.base)]
 
     def after_save(self, item, new):
         return self.base

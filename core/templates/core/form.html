@@ -1,16 +1,18 @@
-{% extends "core/base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% extends "core/base.html" %}{% load i18n %}
+{% block title %}{% translate title %}{% endblock %}
+{% block page_title %}{% translate title %}{% endblock %}
 {% block content %}
-<h1 class="h4 mb-3">{{ title }}</h1>
-{% if intro %}<p class="text-muted">{{ intro }}</p>{% endif %}
-<div class="card"><div class="card-body">
-<form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}
-  {% include "core/_fields.html" %}
-  {% for fs in formsets %}<h2 class="h6 mt-4">{{ fs.title }}</h2>{% include "core/_formset.html" with formset=fs.formset %}{% endfor %}
-  <div class="mt-4 d-flex gap-2">
-    <button class="btn btn-primary">Save</button>
-    <a href="{{ back }}" class="btn btn-outline-secondary">Back</a>
+{% if intro %}<p class="page-intro">{% translate intro %}</p>{% endif %}
+<form method="post" class="form-page" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
+  {% include "core/_error_summary.html" %}
+  <div class="card"><div class="card-body">
+  {% include "core/_fields.html" with summary=True %}
+  {% for fs in formsets %}<fieldset class="form-section"><legend>{% translate fs.title %}</legend>{% include "core/_formset.html" with formset=fs.formset qty=fs.qty price=fs.price %}</fieldset>{% endfor %}
+  </div></div>
+  <div class="form-actions">
+    <button class="btn btn-primary"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{% translate save_label|default:"Save" %}</button>
+    <a href="{{ back }}" class="btn btn-outline-secondary">{% translate "Cancel" %}</a>
+    <span class="form-actions-note"><span class="req">*</span> {% translate "required" %}</span>
   </div>
 </form>
-</div></div>
 {% endblock %}

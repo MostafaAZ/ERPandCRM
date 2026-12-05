@@ -497,3 +497,24 @@ class Reminder(models.Model):
         """Holders of ``roles``, the individual ``users``, and superusers."""
         return user.is_superuser or user.pk in (self.users or []) or \
             user.has_role(*self.roles)
+
+
+class RecentItem(CompanyOwned):
+    """A record the user opened lately; the last ten per user and company
+    show in the command palette and on the home page."""
+
+    KEEP = 10
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    url = models.CharField(max_length=255)
+    label = models.CharField(max_length=160)
+    module = models.CharField(max_length=60, blank=True, help_text="Menu module title")
+    icon = models.CharField(max_length=40, blank=True)
+    viewed_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-viewed_at", "-id"]
+        unique_together = [("company", "user", "url")]
+
+    def __str__(self):
+        return self.label

@@ -1,0 +1,3 @@
+{% load i18n %}{% comment %}
+Empty state. {% include "core/_empty.html" with icon="bi-truck" text="No receipts yet." action_url="/inventory/receipts/new/" action_label="New receipt" %}
+{% endcomment %}<div class="empty-state"><i class="bi {{ icon|default:'bi-inbox' }}" aria-hidden="true"></i><p>{% translate text|default:"Nothing here yet." %}</p>{% if action_url %}<a class="btn btn-primary btn-sm" href="{{ action_url }}"><i class="bi bi-plus-lg me-1"></i>{% translate action_label|default:"New" %}</a>{% endif %}</div>

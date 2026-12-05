@@ -1,0 +1,13 @@
+{% load i18n %}<div class="field {{ col|default:'col-md-6' }}{% if field.errors %} has-error{% endif %}" id="field-{{ field.html_name }}">
+  {% if field.widget_type == 'checkbox' %}
+    <div class="form-check mt-1">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+  {% elif field.widget_type == 'checkboxselectmultiple' or field.widget_type == 'radioselect' %}
+    <fieldset><legend class="form-label">{{ field.label }}{% if field.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</legend>
+    <div class="border rounded p-2 checklist">{% for cb in field %}<div class="form-check">{{ cb.tag }} <label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>{% endfor %}</div></fieldset>
+  {% else %}
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req" aria-hidden="true">*</span><span class="visually-hidden">({% translate "required" %})</span>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+  {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>

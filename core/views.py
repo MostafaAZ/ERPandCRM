@@ -161,16 +161,66 @@ def switch_company(request):
 # ---------------------------------------------------------------------------
 @role_required()
 def dashboard(request):
+    from .context_processors import build_nav
+    from .recent import recent_for
+
     hour = timezone.localtime().hour
     greeting = "Good morning" if hour < 12 else "Good afternoon" if hour < 18 else "Good evening"
     tasks = []
     for fn in registry.TASKS:
         tasks.extend(t for t in (fn(request) or []) if t.count)
+    modules = [dict(s, tasks=0) for s in build_nav(request) if s["key"] != "home"]
+    for t in tasks:   # count each task under the module whose page its link opens
+        best, best_len = None, 0
+        for m in modules:
+            for i in m["items"]:
+                if t.url.startswith(i["url"]) and len(i["url"]) > best_len:
+                    best, best_len = m, len(i["url"])
+        if best:
+            best["tasks"] += t.count
+    for m in modules:  # the menu badges count waiting work too; show the larger
+        m["tasks"] = max(m["tasks"], m["badge"])
     reminders = for_user(request.user, request.company)
     return render(request, "core/dashboard.html", {
         "greeting": greeting, "tasks": tasks, "reminders": reminders[:3],
-        "reminder_count": len(reminders),
+        "reminder_count": len(reminders), "modules": modules,
+        "recent": recent_for(request, 6),
         "alerts": request.user.notifications.filter(is_read=False)[:6]})
+
+
+@role_required()
+def palette(request):
+    """Command palette: menu pages the user may open, records from every
+    app's search hook, and the recently viewed records (JSON)."""
+    from django.http import JsonResponse
+    from django.utils.translation import gettext
+
+    from .context_processors import build_nav
+    from .recent import recent_for
+
+    q = request.GET.get("q", "").strip()
+    words = q.lower().split()
+    pages = []
+    for s in build_nav(request):
+        module = gettext(s["title"])
+        for i in s["items"]:
+            label = gettext(i["label"])
+            hay = f"{module} {label} {s['title']} {i['label']}".lower()
+            if words and all(w in hay for w in words):
+                pages.append({"label": label, "module": module, "url": i["url"],
+                              "icon": s["icon"]})
+    records = []
+    if len(q) >= 2:
+        for fn in registry.SEARCH:
+            for r in (fn(request, q) or [])[:5]:
+                records.append({"group": gettext(r.group), "label": str(r.label),
+                                "url": r.url, "detail": gettext(str(r.detail or ""))})
+    recent = [{"label": r.label, "module": gettext(r.module) if r.module else "",
+               "url": r.url, "icon": r.icon or "bi-clock-history"}
+              for r in recent_for(request) if not words or
+              all(w in f"{r.label} {r.module}".lower() for w in words)]
+    return JsonResponse({"q": q, "pages": pages[:12], "records": records[:25],
+                         "recent": recent})
 
 
 @role_required()

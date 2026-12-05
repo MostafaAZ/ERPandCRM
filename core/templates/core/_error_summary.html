@@ -1,0 +1,4 @@
+{% load i18n core_tags %}{% form_errors form formsets as errs %}{% if errs %}<div class="error-summary" role="alert" aria-labelledby="err-title">
+  <h2 id="err-title"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>{% blocktranslate count n=errs|length %}Please correct {{ n }} problem before saving{% plural %}Please correct {{ n }} problems before saving{% endblocktranslate %}</h2>
+  <ul>{% for e in errs %}<li>{% if e.anchor %}<a href="#{{ e.anchor }}">{% endif %}{% if e.label %}<b>{{ e.label }}:</b> {% endif %}{{ e.message }}{% if e.anchor %}</a>{% endif %}</li>{% endfor %}</ul>
+</div>{% endif %}

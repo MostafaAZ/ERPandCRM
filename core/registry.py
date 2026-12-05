@@ -12,6 +12,8 @@ added, so the ERP and CRM branches never edit the same lines.
                            90, unit="days", min_value=0, max_value=730, module="sales")
     registry.register_nav("sales", "Sales", "bi-cart", order=30, items=[
         NavItem("Quotations", "sales:quotations", roles=("sales",)),
+        NavItem("Sales analysis", "sales:analysis", group="reports"),
+        NavItem("Price lists", "sales:pricelists", group="config"),
     ])
     registry.register_search(search_orders)       # fn(request, q) -> [SearchResult]
     registry.register_tasks(my_tasks)             # fn(request) -> [Task]
@@ -72,6 +74,8 @@ class NavItem:
     roles: tuple = ()          # empty: every signed-in user
     badge: Optional[Callable] = None   # fn(request) -> int
     order: int = 100
+    group: str = ""            # "" daily work, "reports" or "config" (collapsed)
+    exact: bool = False        # active only on its own URL, not on pages below it
 
 
 @dataclass
@@ -84,6 +88,9 @@ class NavSection:
 
 
 NAV: dict[str, NavSection] = {}
+
+# Menu groups inside a module, in display order. Configuration starts collapsed.
+NAV_GROUPS = [("", ""), ("reports", "Reports"), ("config", "Configuration")]
 
 
 def register_nav(key, title, icon, order=100, items=()):

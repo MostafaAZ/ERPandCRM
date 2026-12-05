@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+Steps of a record's life. Context: ``steps`` = [{"label", "state": done|current|next}]
+(build it with {% status_steps choices current as steps %}).
+{% endcomment %}{% if steps %}<ol class="status-steps" aria-label="{% translate 'Progress' %}">{% for s in steps %}<li class="ss ss-{{ s.state }}" {% if s.state == "current" %}aria-current="step"{% endif %}><span class="ss-dot" aria-hidden="true">{% if s.state == "done" %}<i class="bi bi-check-lg"></i>{% else %}{{ forloop.counter }}{% endif %}</span><span class="ss-label">{% translate s.label %}</span>{% if s.state == "done" %}<span class="visually-hidden"> ({% translate "done" %})</span>{% elif s.state == "next" %}<span class="visually-hidden"> ({% translate "to do" %})</span>{% endif %}</li>{% endfor %}</ol>{% endif %}

@@ -24,12 +24,12 @@ registry.register_nav("accounting", "Accounting", "bi-journal-text", order=60, i
     NavItem("Payments", "accounting:payments", roles=R.VIEW, order=12),
     NavItem("Bank statements", "accounting:statements", roles=R.VIEW, order=13),
     NavItem("Journal entries", "accounting:entries", roles=R.VIEW, order=20),
-    NavItem("Financial reports", "accounting:reports", roles=R.VIEW, order=30),
-    NavItem("Chart of accounts", "accounting:accounts", roles=R.VIEW, order=40),
-    NavItem("Journals", "accounting:journals", roles=R.VIEW, order=41),
-    NavItem("Taxes", "accounting:taxes", roles=R.VIEW, order=42),
-    NavItem("Payment terms", "accounting:terms", roles=R.VIEW, order=43),
-    NavItem("Accounting settings", "accounting:settings", roles=R.CONFIG, order=49),
+    NavItem("Financial reports", "accounting:reports", roles=R.VIEW, order=30, group="reports"),
+    NavItem("Chart of accounts", "accounting:accounts", roles=R.VIEW, order=40, group="config"),
+    NavItem("Journals", "accounting:journals", roles=R.VIEW, order=41, group="config"),
+    NavItem("Taxes", "accounting:taxes", roles=R.VIEW, order=42, group="config"),
+    NavItem("Payment terms", "accounting:terms", roles=R.VIEW, order=43, group="config"),
+    NavItem("Accounting settings", "accounting:settings", roles=R.CONFIG, order=49, group="config"),
 ])
 
 

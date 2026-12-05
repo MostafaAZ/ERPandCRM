@@ -10,6 +10,7 @@
   {% block head %}{% endblock %}
 </head>
 <body class="ims">
+<a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
 {% if user.is_authenticated and company %}
 <div class="app-shell">
   <aside class="sidebar offcanvas-lg {% if DIR == 'rtl' %}offcanvas-end{% else %}offcanvas-start{% endif %}" id="sidebar" tabindex="-1">
@@ -18,20 +19,26 @@
       <div><div class="brand-name">{{ PRODUCT_NAME }}</div><div class="brand-sub">{{ company }}</div></div>
       <button type="button" class="btn-close btn-close-white ms-auto d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"></button>
     </div>
-    <nav class="sidebar-nav">
-    {% for s in nav_sections %}
-      {% if s.key == "home" %}
-        {% for i in s.items %}<a class="nav-mod {% if i.active and i.url != '/' or request.path == i.url %}active{% endif %}" href="{{ i.url }}"><i class="bi {% if forloop.first %}bi-house-door{% elif i.label == 'Reminders' %}bi-alarm{% else %}bi-bell{% endif %}"></i><span>{% translate i.label %}</span>{% if i.badge %}<span class="nav-badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
-        <div class="nav-divider"></div>
-      {% else %}
-        <button class="nav-mod nav-toggle {% if not s.open %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#nav-{{ s.key }}" aria-expanded="{{ s.open|yesno:'true,false' }}">
-          <i class="bi {{ s.icon }}"></i><span>{% translate s.title %}</span><i class="bi bi-chevron-down chev"></i>
-        </button>
-        <div class="collapse {% if s.open %}show{% endif %}" id="nav-{{ s.key }}">
-          {% for i in s.items %}<a class="nav-sub {% if i.active %}active{% endif %}" href="{{ i.url }}">{% translate i.label %}{% if i.badge %}<span class="nav-badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
-        </div>
-      {% endif %}
-    {% endfor %}
+    <nav class="sidebar-nav" data-view="{% if nav_module %}pages{% else %}modules{% endif %}" aria-label="{% translate 'Main menu' %}">
+      <div class="nav-panel nav-panel-modules">
+        {% for i in nav_home.items %}<a class="nav-mod {% if i.active %}active{% endif %}" href="{{ i.url }}" {% if i.active %}aria-current="page"{% endif %}><i class="bi {% if forloop.first %}bi-house-door{% elif i.url_name == 'core:reminders' %}bi-alarm{% else %}bi-bell{% endif %}"></i><span>{% translate i.label %}</span>{% if i.badge %}<span class="nav-badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
+        <div class="nav-heading">{% translate "Modules" %}</div>
+        {% for s in nav_modules %}<a class="nav-mod {% if s.active %}active{% endif %}" href="{{ s.url }}"><i class="bi {{ s.icon }}"></i><span>{% translate s.title %}</span>{% if s.badge %}<span class="nav-badge">{{ s.badge }}</span>{% endif %}</a>{% endfor %}
+      </div>
+      {% if nav_module %}{% with s=nav_module %}
+      <div class="nav-panel nav-panel-pages">
+        <a class="nav-back" href="/" data-nav-show="modules"><i class="bi bi-chevron-left"></i>{% translate "All modules" %}</a>
+        <div class="nav-module"><i class="bi {{ s.icon }}"></i><span>{% translate s.title %}</span></div>
+        {% for g in s.groups %}
+          {% if g.key == "config" %}
+          <button class="nav-group nav-toggle {% if not g.open %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#nav-config" aria-expanded="{{ g.open|yesno:'true,false' }}" aria-controls="nav-config"><span>{% translate g.title %}</span><i class="bi bi-chevron-down chev"></i></button>
+          <div class="collapse {% if g.open %}show{% endif %}" id="nav-config">
+          {% elif g.key %}<div class="nav-group">{% translate g.title %}</div>{% endif %}
+          {% for i in g.items %}<a class="nav-sub {% if i.active %}active{% endif %}" href="{{ i.url }}" {% if i.active %}aria-current="page"{% endif %}><span>{% translate i.label %}</span>{% if i.badge %}<span class="nav-badge">{{ i.badge }}</span>{% endif %}</a>{% endfor %}
+          {% if g.key == "config" %}</div>{% endif %}
+        {% endfor %}
+      </div>
+      {% endwith %}{% endif %}
     </nav>
     <div class="sidebar-foot">{{ company.name }}</div>
   </aside>
@@ -39,9 +46,10 @@
   <div class="main-col">
     <header class="topbar">
       <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
-      <form class="topbar-search" action="/search/" method="get" role="search">
+      <form class="topbar-search" action="/search/" method="get" role="search" data-palette-open>
         <i class="bi bi-search"></i>
-        <input name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% translate 'Search…' %}" aria-label="{% translate 'Search' %}">
+        <input name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% translate 'Go to a page or find a record…' %}" aria-label="{% translate 'Search' %}" aria-keyshortcuts="Control+K Meta+K" autocomplete="off">
+        <kbd class="d-none d-md-inline">Ctrl K</kbd>
       </form>
       <div class="topbar-right">
         {% if user_companies|length > 1 %}
@@ -71,7 +79,15 @@
         </div>
       </div>
     </header>
-    <main class="content">
+    <main class="content" id="main">
+      <div class="page-head" data-optional>
+        {% block breadcrumbs %}{% if breadcrumbs %}<nav aria-label="{% translate 'Breadcrumb' %}"><ol class="breadcrumb crumbs">{% for label, url in breadcrumbs %}<li class="breadcrumb-item">{% if url %}<a href="{{ url }}">{% translate label %}</a>{% else %}{% translate label %}{% endif %}</li>{% endfor %}</ol></nav>{% endif %}{% endblock %}
+        <div class="page-head-row" data-optional>
+          <h1 class="page-title" data-optional>{% block page_title %}{% endblock %}</h1>
+          <div class="page-status" data-optional>{% block page_status %}{% endblock %}</div>
+          <div class="page-actions-bar" data-optional>{% block page_actions %}{% endblock %}</div>
+        </div>
+      </div>
       {% include "core/_messages.html" %}
       {% block content %}{% endblock %}
     </main>
@@ -81,7 +97,9 @@
 <div class="auth-lang"><form method="post" action="/language/">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm lang-switch" name="language" value="{% if DIR == 'rtl' %}en{% else %}ar{% endif %}"><i class="bi bi-translate me-1"></i>{% if DIR == 'rtl' %}English{% else %}العربية{% endif %}</button></form></div>
 <main class="auth-wrap">{% include "core/_messages.html" %}{% block anon %}{% if user.is_authenticated %}<div class="auth-card"><div class="alert alert-warning">Your account is not linked to any company. Ask the System Administrator.</div><form method="post" action="/logout/">{% csrf_token %}<button class="btn btn-outline-secondary">Log out</button></form></div>{% endif %}{% endblock %}</main>
 {% endif %}
+{% if user.is_authenticated and company %}{% include "core/_palette.html" %}{% endif %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'core/app.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

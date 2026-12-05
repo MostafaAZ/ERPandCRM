@@ -200,6 +200,23 @@ Newest decisions at the bottom of each section.
     when the user reads the system in Arabic. The CRM adds its strings to the
     same catalog with the same commands.
 
+33. **Design system, phase 1 (shell and building blocks).** See
+    `docs/DESIGN.md`. The sidebar is a module switcher: it lists modules, and
+    on a module's page shows only that module's pages, grouped as daily work,
+    *Reports*, then *Configuration* (collapsed). `NavItem` gained
+    `group` (`""`, `"reports"`, `"config"`) and `exact`; only the page with the
+    longest matching URL is active (CRM request 6). Breadcrumbs come from the
+    active menu page; a view overrides them with `breadcrumbs`. A command
+    palette (Ctrl+K, ⌘K, `/` or the search box) jumps to pages the user's
+    roles allow, to records through the `register_search` hooks and to the
+    last ten records the user opened (`core.RecentItem`, stored by the company
+    middleware for any record page whose path ends in a number). Lists sort
+    by column, apply filters at once, show chips and a result count, and the
+    whole row opens the record. Statuses use one five-colour scale
+    (`core.status`). The two duplicate Reporting entries (Financial reports,
+    Forecast accuracy) were removed; both stay in Accounting and Purchase.
+    `NAV_SECTIONS` / `NAV_HIDE` filter modules as before.
+
 ## Later items (documented, not built)
 
 - **Egyptian e-invoicing (ETA).** The Egyptian Tax Authority's e-invoice and

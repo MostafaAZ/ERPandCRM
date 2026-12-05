@@ -13,17 +13,25 @@
            search=["name", "product__name"], new_url="/inventory/lots/new/")
 
 ``?export=xlsx`` or ``?export=pdf`` exports every filtered row.
+
+Columns whose value is a database field can be sorted (``?sort=expiry_date``,
+``?sort=-expiry_date``); pass ``Col(sort=False)`` to turn it off or
+``Col(sort="partner__name")`` to sort on another field. The whole row opens
+the first column's link. See docs/DESIGN.md for the list layout.
 """
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Callable, Optional
 
+from django.core.exceptions import FieldDoesNotExist
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.html import format_html
+
+from .status import tone
 
 BADGES = {
     # state -> bootstrap colour; shared by every app's status columns
@@ -83,6 +91,8 @@ class Col:
     align: str = ""                   # "end" for numbers (automatic for money/qty)
     badge_value: Any = None           # for fmt="badge": path to the state code
     export: bool = True
+    sort: Any = None                  # None: automatic for fields, False: off, or a field
+    nowrap: Optional[bool] = None     # None: automatic for dates, numbers and statuses
 
     def cell(self, obj):
         raw = resolve(obj, self.value)
@@ -94,8 +104,8 @@ class Col:
                 display = getattr(obj, f"get_{self.value}_display", None) if isinstance(
                     self.value, str) else None
                 label = display() if callable(display) else text
-            html = format_html('<span class="badge text-bg-{}">{}</span>',
-                               BADGES.get(str(code), "secondary"), label) if label else ""
+            html = format_html('<span class="status status-{}" data-code="{}">{}</span>',
+                               tone(code), code or "", label) if label else ""
             return raw, label, html
         if self.fmt == "bool":
             html = format_html('<i class="bi {}"></i>', "bi-check-lg text-success" if raw
@@ -107,7 +117,41 @@ class Col:
 
     @property
     def css(self):
-        return "text-end" if self.align == "end" or self.fmt in ("money", "qty", "pct") else ""
+        css = "text-end" if self.align == "end" or self.fmt in ("money", "qty", "pct") else ""
+        if self.nowrap or (self.nowrap is None and self.fmt in NOWRAP):
+            css = (css + " text-nowrap").strip()
+        return css
+
+    def sort_key(self, model):
+        """The ``order_by`` field for this column, or None."""
+        if self.sort is False or model is None:
+            return None
+        if isinstance(self.sort, str):
+            return self.sort
+        return db_path(model, self.value) if isinstance(self.value, str) else None
+
+
+NOWRAP = ("money", "qty", "pct", "date", "datetime", "badge", "bool")
+
+
+def db_path(model, path):
+    """"product.name" -> "product__name" when every part is a concrete
+    field (so it can be sorted on), else None."""
+    parts = path.split(".")
+    out = []
+    for n, part in enumerate(parts):
+        try:
+            f = model._meta.get_field(part)
+        except FieldDoesNotExist:
+            return None
+        if not f.concrete or f.many_to_many or f.one_to_many:
+            return None
+        out.append(part)
+        if f.is_relation:
+            model = f.related_model
+        elif n != len(parts) - 1:
+            return None
+    return "__".join(out)
 
 
 @dataclass
@@ -139,6 +183,13 @@ def table_view(request, title, qs, columns, *, filters=(), search=(), per_page=5
         for name in search:
             cond |= Q(**{f"{name}__icontains": q})
         qs = qs.filter(cond).distinct()
+    model = getattr(qs, "model", None)
+    sortable = {c.sort_key(model): c for c in columns if c.sort_key(model)}
+    sort = request.GET.get("sort", "")
+    if sort.lstrip("-") in sortable:
+        qs = qs.order_by(sort, "-pk")
+    else:
+        sort = ""
     fmt = request.GET.get("export")
     if export and fmt in ("xlsx", "pdf"):
         from .exports import excel_response, pdf_response
@@ -159,8 +210,18 @@ def table_view(request, title, qs, columns, *, filters=(), search=(), per_page=5
     page = Paginator(qs, per_page).get_page(request.GET.get("page"))
     rows = []
     for obj in page:
-        rows.append({"obj": obj, "cls": row_class(obj) if row_class else "",
-                     "cells": [(c.cell(obj)[2], c.css) for c in columns]})
+        cells, href = [], None
+        for c in columns:
+            raw, _text, html = c.cell(obj)
+            css = c.css
+            if c.nowrap is None and "text-nowrap" not in css and isinstance(
+                    raw, (date, Decimal, int, float)) and not isinstance(raw, bool):
+                css = (css + " text-nowrap").strip()
+            if href is None and c.link and c.fmt not in ("badge", "bool"):
+                href = c.link(obj)
+            cells.append((html, css))
+        rows.append({"obj": obj, "cls": row_class(obj) if row_class else "", "cells": cells,
+                     "href": href})
     totals = None
     if any(c.total for c in columns):
         totals = []
@@ -173,9 +234,38 @@ def table_view(request, title, qs, columns, *, filters=(), search=(), per_page=5
     params = request.GET.copy()
     params.pop("page", None)
     params.pop("export", None)
+    headers = []
+    for c in columns:
+        key = c.sort_key(model)
+        h = {"label": c.label, "css": c.css, "sort": None, "dir": ""}
+        if key:
+            p = params.copy()
+            p["sort"] = f"-{key}" if sort == key else key
+            h["sort"] = "?" + p.urlencode()
+            h["dir"] = "asc" if sort == key else "desc" if sort == f"-{key}" else ""
+        headers.append(h)
+    chips = []
+    for f in filters:
+        v = values[f.param]
+        if v in ("", None):
+            continue
+        shown = dict((str(a), b) for a, b in f.choices).get(str(v), v)
+        if f.kind == "check":
+            shown = ""
+        elif f.kind in ("date_from", "date_to"):
+            shown = v
+        p = params.copy()
+        p.pop(f.param, None)
+        chips.append({"label": f.label, "value": shown, "remove": "?" + p.urlencode()})
+    if q:
+        p = params.copy()
+        p.pop("q", None)
+        chips.append({"label": "Search", "value": q, "remove": "?" + p.urlencode()})
     ctx = {"title": title, "intro": intro, "columns": columns, "rows": rows, "page_obj": page,
            "filters": [(f, values[f.param]) for f in filters], "q": q, "searchable": bool(search),
            "new_url": new_url, "new_label": new_label, "actions": actions, "totals": totals,
-           "export": export, "querystring": params.urlencode(), "kpis": kpis or []}
+           "export": export, "querystring": params.urlencode(), "kpis": kpis or [],
+           "headers": headers, "chips": chips, "count": page.paginator.count, "sort": sort,
+           "clear_url": "?" + (f"sort={sort}" if sort else "")}
     ctx.update(extra or {})
     return render(request, template, ctx)

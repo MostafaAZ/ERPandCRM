@@ -1,16 +1,16 @@
-{% extends "core/base.html" %}{% load core_tags %}
-{% block title %}{{ title }}{% endblock %}
+{% extends "core/base.html" %}{% load i18n core_tags %}
+{% block title %}{% translate title %}{% endblock %}
+{% block page_title %}{% translate title %}{% endblock %}
+{% block page_actions %}{% if can_edit %}<a href="{{ base }}new/" class="btn btn-sm btn-primary page-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% translate "New" %}</a>{% endif %}{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h1 class="h4 mb-0">{{ title }}</h1>
-  {% if searchable %}<form class="ms-md-3" method="get"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search"></form>{% endif %}
-  {% if can_edit %}<a href="{{ base }}new/" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New</a>{% endif %}
-</div>
-<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
-<thead><tr>{% for label, f in columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+{% include "core/_list_toolbar.html" %}
+{% if page_obj.object_list %}
+<div class="table-scroll"><table class="table table-hover table-sm data-table align-middle">
+<thead><tr>{% for h in headers %}<th scope="col" {% if h.dir %}aria-sort="{% if h.dir == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}>{% if h.sort %}<a class="th-sort {% if h.dir %}is-{{ h.dir }}{% endif %}" href="{{ h.sort }}">{% translate h.label %}<i class="bi {% if h.dir == 'asc' %}bi-caret-up-fill{% elif h.dir == 'desc' %}bi-caret-down-fill{% else %}bi-chevron-expand{% endif %}" aria-hidden="true"></i></a>{% else %}{% translate h.label %}{% endif %}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for obj in page_obj %}<tr>{% for label, f in columns %}<td>{% if forloop.first and can_edit %}<a href="{{ base }}{{ obj.pk }}/">{{ obj|attr:f }}</a>{% else %}{% with v=obj|attr:f %}{% if v is True %}<i class="bi bi-check-lg text-success"></i>{% elif v is False %}<i class="bi bi-x-lg text-muted"></i>{% else %}{{ v|default_if_none:"" }}{% endif %}{% endwith %}{% endif %}</td>{% endfor %}</tr>
-{% empty %}<tr><td colspan="{{ columns|length }}" class="text-muted text-center py-4">Nothing here yet.</td></tr>{% endfor %}
-</tbody></table></div></div>
+{% for obj in page_obj %}<tr {% if row_url %}class="is-link" data-href="{{ row_url }}{{ obj.pk }}/"{% endif %}>{% for label, f in columns %}<td>{% if forloop.first and row_url %}<a href="{{ row_url }}{{ obj.pk }}/">{{ obj|attr:f }}</a>{% else %}{% with v=obj|attr:f %}{% if v is True %}<i class="bi bi-check-lg text-success" aria-label="{% translate 'Yes' %}"></i>{% elif v is False %}<i class="bi bi-dash text-muted" aria-label="{% translate 'No' %}"></i>{% else %}{{ v|default_if_none:"" }}{% endif %}{% endwith %}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% elif q %}{% include "core/_empty.html" with icon="bi-search" text="Nothing matches this search." %}
+{% else %}{% if can_edit %}{% with new=base|add:"new/" %}{% include "core/_empty.html" with action_url=new action_label="New" %}{% endwith %}{% else %}{% include "core/_empty.html" %}{% endif %}{% endif %}
 {% include "core/_pager.html" %}
 {% endblock %}

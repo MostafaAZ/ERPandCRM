@@ -1,0 +1,26 @@
+{% load i18n %}{% comment %}
+List toolbar: search, filters that apply at once, removable filter chips,
+the result count and the export buttons. Context from core.tables.table_view
+(or the same keys): searchable, q, filters [(Filter, value)], chips, count,
+export, querystring, clear_url, sort.
+{% endcomment %}<div class="list-toolbar">
+{% if filters or searchable %}
+<form class="lt-form" method="get" data-live role="search" aria-label="{% translate 'Filter the list' %}">
+  {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+  {% if searchable %}<div class="lt-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="{% translate 'Search this list' %}" aria-label="{% translate 'Search this list' %}"></div>{% endif %}
+  {% for f, v in filters %}
+    {% if f.kind == "select" %}<select name="{{ f.param }}" class="form-select form-select-sm lt-select {% if v %}is-set{% endif %}" aria-label="{% translate f.label %}"><option value="">{% translate f.label %}: {% translate "all" %}</option>{% for cv, cl in f.choices %}<option value="{{ cv }}" {% if v == cv|stringformat:"s" %}selected{% endif %}>{% translate cl %}</option>{% endfor %}</select>
+    {% elif f.kind == "check" %}<div class="form-check lt-check"><input class="form-check-input" type="checkbox" name="{{ f.param }}" value="1" id="f-{{ f.param }}" {% if v %}checked{% endif %}><label class="form-check-label" for="f-{{ f.param }}">{% translate f.label %}</label></div>
+    {% elif f.kind == "text" %}<input class="form-control form-control-sm lt-text" type="text" name="{{ f.param }}" value="{{ v }}" placeholder="{% translate f.label %}" aria-label="{% translate f.label %}">
+    {% else %}<label class="lt-date"><span>{% translate f.label %}</span><input class="form-control form-control-sm" type="date" name="{{ f.param }}" value="{{ v }}"></label>{% endif %}
+  {% endfor %}
+  <button class="btn btn-sm btn-outline-primary js-hide">{% translate "Apply" %}</button>
+</form>
+{% endif %}
+<div class="lt-meta">
+  <span class="lt-count" role="status">{% blocktranslate count n=count %}{{ n }} result{% plural %}{{ n }} results{% endblocktranslate %}</span>
+  {% for c in chips %}<a class="chip" href="{{ c.remove }}" title="{% translate 'Remove this filter' %}"><span>{% translate c.label %}{% if c.value %}: <b>{% translate c.value %}</b>{% endif %}</span><i class="bi bi-x" aria-hidden="true"></i><span class="visually-hidden">{% translate "Remove this filter" %}</span></a>{% endfor %}
+  {% if chips|length > 1 %}<a class="chip-clear" href="{{ clear_url }}">{% translate "Clear all" %}</a>{% endif %}
+  {% if export %}<div class="lt-export ms-auto btn-group btn-group-sm"><a class="btn btn-outline-secondary" href="?{{ querystring }}{% if querystring %}&amp;{% endif %}export=xlsx"><i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Excel</a><a class="btn btn-outline-secondary" href="?{{ querystring }}{% if querystring %}&amp;{% endif %}export=pdf"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF</a></div>{% endif %}
+</div>
+</div>

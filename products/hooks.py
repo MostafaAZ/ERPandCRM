@@ -12,8 +12,8 @@ from .views import REGISTRATION_ROLES, VIEW_ROLES
 registry.register_nav("products", "Products", "bi-capsule", order=20, items=[
     NavItem("Products", "products:list", roles=VIEW_ROLES, order=0),
     NavItem("Registrations", "products:registrations", roles=REGISTRATION_ROLES, order=10),
-    NavItem("Categories", "products:categories", roles=VIEW_ROLES, order=20),
-    NavItem("Dosage forms", "products:dosage_forms", roles=VIEW_ROLES, order=30),
+    NavItem("Categories", "products:categories", roles=VIEW_ROLES, order=20, group="config"),
+    NavItem("Dosage forms", "products:dosage_forms", roles=VIEW_ROLES, order=30, group="config"),
 ])
 
 
