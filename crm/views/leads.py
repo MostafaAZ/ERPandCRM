@@ -133,47 +133,127 @@ def opportunity_list(request):
     return _list(request, Lead.OPPORTUNITY)
 
 
-@role_required(*VIEW_ROLES)
-def pipeline(request):
-    """Kanban of open opportunities by stage for one team."""
+def _pipeline_team(request):
     c = request.company
     teams = SalesTeam.objects.filter(company=c, is_active=True)
     if not sees_all(request.user):
         mine = services.member_teams(request.user, c)
         if mine.exists():
             teams = mine
-    team = None
     tid = request.GET.get("team")
     if tid == "none":
-        team = None
-    elif tid:
-        team = get_object_or_404(SalesTeam, pk=tid, company=c)
-    elif teams.exists():
-        team = teams.first()
+        return teams, None
+    if tid:
+        return teams, get_object_or_404(SalesTeam, pk=tid, company=c)
+    return teams, teams.first()
+
+
+@role_required(*VIEW_ROLES)
+def pipeline(request):
+    """Board of open opportunities by stage for one pipeline.
+
+    Scope: ``mine`` (my opportunities), ``team`` (the selected team's) or
+    ``all`` (every opportunity on these stages, whatever its team)."""
+    from ..models import Activity
+
+    c, u, g = request.company, request.user, request.GET
+    teams, team = _pipeline_team(request)
+    default_scope = "mine" if u.has_role("sales") and not sees_all(u) else "team"
+    scope = g.get("scope") if g.get("scope") in ("mine", "team", "all") else default_scope
+    stage_list = list(Stage.for_team(team, c))
     qs = visible_leads(request).filter(kind=Lead.OPPORTUNITY).select_related(
         "partner", "user", "stage")
     qs, _status = filter_leads(request, qs)
-    qs = qs.filter(team=team)
-    stage_list = list(Stage.for_team(team, c))
-    show_won = request.GET.get("won") == "1"
+    if scope == "all":
+        qs = qs.filter(Q(team=team) | Q(stage__in=stage_list)) if team else qs.filter(
+            Q(team__isnull=True) | Q(stage__in=stage_list))
+    else:
+        qs = qs.filter(team=team)
+    if scope == "mine":
+        qs = qs.filter(user=u)
+    show_won = g.get("won") == "1"
+    items = list(qs)
+    won_stage_ids = {s.pk for s in stage_list if s.is_won}
+    if won_stage_ids and not show_won:
+        since = timezone.now() - timedelta(days=30)
+        recent_won = visible_leads(request).filter(stage__in=won_stage_ids, won_at__gte=since)
+        if scope != "all":
+            recent_won = recent_won.filter(team=team)
+        if scope == "mine":
+            recent_won = recent_won.filter(user=u)
+        if g.get("user"):
+            recent_won = recent_won.filter(user_id=g["user"])
+        items = [x for x in items if x.stage_id not in won_stage_ids] + list(
+            recent_won.select_related("partner", "user", "stage"))
+    today = timezone.localdate()
+    nxt = {}
+    for a in (Activity.objects.filter(company=c, done=False, lead__in=[x.pk for x in items])
+              .select_related("activity_type").order_by("due_date", "due_time", "pk")):
+        nxt.setdefault(a.lead_id, a)
+    for x in items:
+        x.next_act = nxt.get(x.pk)
+        x.next_late = bool(x.next_act and x.next_act.due_date < today)
+        x.no_next = x.next_act is None and not x.is_won
+        x.flagged = x.is_overdue_close or x.next_late
     columns = []
     for s in stage_list:
-        items = [x for x in qs if x.stage_id == s.pk]
-        if s.is_won and not show_won:
-            since = timezone.now() - timedelta(days=30)
-            items = [x for x in visible_leads(request).filter(stage=s, team=team,
-                                                               won_at__gte=since)
-                     .select_related("partner", "user")]
-        columns.append({"stage": s, "items": items,
-                        "total": sum((x.expected_revenue for x in items), Decimal(0)),
-                        "weighted": sum((x.weighted_revenue for x in items), Decimal(0))})
-    no_stage = [x for x in qs if x.stage_id is None or x.stage_id not in
+        col = [x for x in items if x.stage_id == s.pk]
+        columns.append({"stage": s, "items": col, "count": len(col),
+                        "total": sum((x.expected_revenue for x in col), Decimal(0)),
+                        "weighted": sum((x.weighted_revenue for x in col), Decimal(0))})
+    no_stage = [x for x in items if x.stage_id is None or x.stage_id not in
                 {s.pk for s in stage_list}]
+    from .accounts import accounts_for
     return render(request, "crm/pipeline.html", {
-        "columns": columns, "no_stage": no_stage, "team": team, "teams": teams, "g": request.GET,
-        "can_edit": request.user.has_role(*EDIT_ROLES),
-        "reasons": ReasonCode.objects.filter(kind="lost-reason", is_active=True),
-        **_filters_ctx(request)})
+        "columns": columns, "no_stage": no_stage, "team": team, "teams": teams, "g": g,
+        "scope": scope, "stages": stage_list,
+        "can_edit": u.has_role(*EDIT_ROLES), "sees_all": sees_all(u),
+        "board_total": sum((col["total"] for col in columns if not col["stage"].is_won),
+                           Decimal(0)),
+        "board_weighted": sum((col["weighted"] for col in columns if not col["stage"].is_won),
+                              Decimal(0)),
+        "account_names": accounts_for(request).order_by("name").values_list("name", flat=True)
+        [:500] if u.has_role(*EDIT_ROLES) else [],
+        "query": g.urlencode(), **_filters_ctx(request)})
+
+
+@role_required(*EDIT_ROLES)
+@require_POST
+def pipeline_add(request):
+    """Quick-add an opportunity straight into a stage of the board."""
+    from .accounts import accounts_for
+
+    c = request.company
+    stage = get_object_or_404(Stage, pk=request.POST.get("stage"), company=c)
+    team = None
+    if request.POST.get("team"):
+        team = get_object_or_404(SalesTeam, pk=request.POST["team"], company=c)
+    back = request.POST.get("next", "")
+    back = back if back.startswith("/crm/pipeline/") else "/crm/pipeline/"
+    name = request.POST.get("name", "").strip()[:160]
+    customer = request.POST.get("customer", "").strip()[:160]
+    if not name and not customer:
+        messages.error(request, "Enter a title or a customer.")
+        return redirect(back)
+    if stage.is_won or stage.pk not in set(Stage.for_team(team, c).values_list("pk", flat=True)):
+        messages.error(request, "Add new opportunities to an open stage of this pipeline.")
+        return redirect(back)
+    try:
+        amount = Decimal(request.POST.get("amount", "").replace(",", "") or 0)
+    except Exception:
+        amount = Decimal(0)
+    partner = accounts_for(request).filter(name__iexact=customer).first() if customer else None
+    fields = {"partner": partner} if partner else {"company_name": customer}
+    if partner:
+        fields.update(region=partner.region, account_type=partner.partner_type)
+    owner = request.user if (team is None or services.is_team_member(request.user, team)) \
+        else None
+    x = services.create_lead(c, request.user, request, auto_assign=owner is None,
+                             kind=Lead.OPPORTUNITY, name=name or customer, team=team,
+                             product_line=team.product_line if team else None, stage=stage,
+                             user=owner, expected_revenue=max(amount, Decimal(0)), **fields)
+    messages.success(request, f"{x.number} added to {stage}.")
+    return redirect(back)
 
 
 @role_required(*VIEW_ROLES)
@@ -183,16 +263,19 @@ def lead_detail(request, pk):
                                                                      request.company)
     blockers = integrations.quotation_blockers(lead) if lead.partner_id else {}
     from ..models import Activity
-    acts = Activity.objects.filter(lead=lead).select_related("activity_type", "user")
+    from ..record import lead_context
+    acts = list(Activity.objects.filter(lead=lead).select_related("activity_type", "user"))
+    can_edit = can_edit_lead(request.user, lead)
     return render(request, "crm/lead_detail.html", {
-        "lead": lead, "products": lead.products.select_related("product", "product__uom"),
+        **lead_context(lead, acts, can_edit), "lead": lead, "plan_query": f"lead={lead.pk}",
+        "account": lead.partner.commercial_partner if lead.partner_id else None, "products": lead.products.select_related("product", "product__uom"),
         "planned": [a for a in acts if not a.done], "done": [a for a in acts if a.done],
         "stages": Stage.for_team(lead.team, request.company),
         "duplicates": [d for d in services.find_duplicates(lead)
                        if visible_leads(request).filter(pk=d.pk).exists()]
         if lead.status == "open" else [],
         "grade": services.grade(lead.score, request.company), "hot": hot, "warm": warm,
-        "can_edit": can_edit_lead(request.user, lead),
+        "can_edit": can_edit,
         "reasons": ReasonCode.objects.filter(kind="lost-reason", is_active=True),
         "plans": ActivityPlan.objects.filter(company=request.company,
                                              applies_to=ActivityPlan.LEAD, is_active=True),

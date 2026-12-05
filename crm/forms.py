@@ -285,6 +285,14 @@ class ActivityForm(CForm):
         self.fields["lead"].label = "Lead / opportunity"
 
 
+class QuickLogForm(StyledForm):
+    outcome = forms.CharField(widget=forms.Textarea(attrs={"rows": 4, "autofocus": True}),
+                              label="What happened?",
+                              help_text="Who you met, what was discussed, what was agreed.")
+    summary = forms.CharField(required=False, max_length=160, label="Title (optional)")
+    follow_up = forms.DateField(required=False, widget=DATE, label="Follow-up call on")
+
+
 class ActivityDoneForm(StyledForm):
     outcome = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), required=False,
                               label="Outcome / visit report")

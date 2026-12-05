@@ -1,26 +1,40 @@
 {% extends "crm/_base.html" %}{% load core_tags %}
 {% block title %}My CRM{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">My CRM</h1><span class="crm-sub">{% now "l d F Y" %}</span>
-<div class="ms-auto d-flex gap-2"><a href="/crm/routes/new/" class="btn btn-sm btn-outline-primary"><i class="bi bi-signpost-split me-1"></i>Plan visits</a><a href="/crm/activities/new/" class="btn btn-sm btn-outline-primary"><i class="bi bi-calendar-plus me-1"></i>Activity</a><a href="/crm/leads/new/" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Lead</a></div></div>
-<div class="row g-3 mb-3">
-  <div class="col-6 col-lg-3"><a class="card kpi h-100" href="/crm/activities/?show=overdue"><div class="card-body"><span class="kpi-icon {% if overdue %}bad{% else %}ok{% endif %}"><i class="bi bi-exclamation-circle"></i></span><div><div class="kpi-label">Overdue activities</div><div class="kpi-value">{{ overdue|length }}</div></div></div></a></div>
-  <div class="col-6 col-lg-3"><a class="card kpi h-100" href="/crm/activities/?show=today"><div class="card-body"><span class="kpi-icon warn"><i class="bi bi-calendar-check"></i></span><div><div class="kpi-label">Due today</div><div class="kpi-value">{{ today_acts|length }}</div></div></div></a></div>
-  <div class="col-6 col-lg-3"><a class="card kpi h-100" href="/crm/opportunities/?mine=1"><div class="card-body"><span class="kpi-icon"><i class="bi bi-funnel"></i></span><div><div class="kpi-label">Open opportunities</div><div class="kpi-value">{{ opps_count }}</div><div class="crm-sub">{{ opps_value|money }} · weighted {{ weighted|money }}</div></div></div></a></div>
-  <div class="col-6 col-lg-3"><div class="card kpi h-100"><div class="card-body"><span class="kpi-icon ok"><i class="bi bi-trophy"></i></span><div><div class="kpi-label">Won in {{ month|date:"F" }}</div><div class="kpi-value">{{ won_month }}</div></div></div></div></div>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="me-auto"><h1 class="h4 mb-0">{{ greeting }}, {{ user.first_name|default:user }}</h1><div class="crm-sub">{% now "l d F Y" %}</div></div>
+  {% if can_edit %}<div class="d-flex flex-wrap gap-2">
+    <a href="/crm/log/?kind=visit&next=/crm/my/" class="btn btn-sm btn-outline-primary"><i class="bi bi-journal-plus me-1"></i>Log</a>
+    <a href="/crm/routes/new/" class="btn btn-sm btn-outline-primary"><i class="bi bi-signpost-split me-1"></i>Plan visits</a>
+    <a href="/crm/leads/new/" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Lead</a></div>{% endif %}
 </div>
+
 <div class="row g-3">
 <div class="col-xl-7">
-  <div class="card mb-3"><div class="card-header">Today and overdue</div><div class="list-group list-group-flush">
-  {% for a in overdue %}{% include "crm/_activity_row.html" with show_target=True %}{% endfor %}
-  {% for a in today_acts %}{% include "crm/_activity_row.html" with show_target=True %}{% endfor %}
-  {% if not overdue and not today_acts %}<div class="empty-state"><i class="bi bi-check2-circle"></i>Nothing due today.</div>{% endif %}</div></div>
-  <div class="card"><div class="card-header">Next 7 days</div><div class="list-group list-group-flush">{% for a in week %}{% include "crm/_activity_row.html" with show_target=True %}{% empty %}<div class="list-group-item text-muted small">Nothing planned.</div>{% endfor %}</div></div>
+  {% if route %}<section class="card mb-3" aria-labelledby="h-route"><div class="card-header d-flex align-items-center gap-2"><i class="bi bi-signpost-split text-primary" aria-hidden="true"></i><span id="h-route">Today's visits</span><span class="crm-sub">{{ stops_done }} of {{ stops|length }} done</span><a href="/crm/routes/{{ route.pk }}/" class="ms-auto small">Route</a></div>
+    <div class="progress progress-thin rounded-0" role="progressbar" aria-label="Visits done" aria-valuenow="{{ stops_done }}" aria-valuemin="0" aria-valuemax="{{ stops|length }}"><div class="progress-bar bg-success" style="width:{% widthratio stops_done stops|length 100 %}%"></div></div>
+    <div class="agenda">{% for a in stops %}{% include "crm/_agenda_item.html" with stop_no=forloop.counter %}{% empty %}<div class="p-3 text-muted small">No stops on this route.</div>{% endfor %}</div></section>{% endif %}
+
+  <section class="card mb-3" aria-labelledby="h-today"><div class="card-header d-flex align-items-center gap-2"><span id="h-today">{% if route %}Also today{% else %}Today{% endif %}</span>{% if overdue %}<span class="badge text-bg-danger">{{ overdue_count }} overdue</span>{% endif %}<a href="/crm/activities/" class="ms-auto small">All activities</a></div>
+  <div class="agenda">
+  {% for a in overdue %}{% include "crm/_agenda_item.html" %}{% endfor %}
+  {% for a in today_acts %}{% include "crm/_agenda_item.html" %}{% endfor %}
+  {% if not overdue and not today_acts %}<div class="empty-state"><i class="bi bi-check2-circle"></i>{% if route %}Nothing else due today.{% else %}Nothing due today.{% if can_edit %} <a href="/crm/routes/new/">Plan today's visits</a>.{% endif %}{% endif %}</div>{% endif %}
+  </div></section>
+
+  <section class="card mb-3" aria-labelledby="h-week"><div class="card-header" id="h-week">Next 7 days</div><div class="list-group list-group-flush">{% for a in week %}{% include "crm/_activity_row.html" with show_target=True %}{% empty %}<div class="list-group-item text-muted small">Nothing planned.</div>{% endfor %}</div></section>
 </div>
+
 <div class="col-xl-5">
-  {% if targets %}<div class="card mb-3"><div class="card-header">My target for {{ month|date:"F" }}</div><div class="card-body">{% for t, a, p in targets %}<div class="small mb-1">{{ t.team }}: {{ a.revenue|money }} of {{ t.revenue|money }}</div><div class="progress mb-2" style="height:10px"><div class="progress-bar {% if p >= 100 %}bg-success{% endif %}" style="width:{% if p > 100 %}100{% else %}{{ p }}{% endif %}%"></div></div><div class="crm-sub mb-2">{{ a.won_deals }} / {{ t.won_deals }} deals · {{ a.visits }} / {{ t.visits }} visits</div>{% endfor %}</div></div>{% endif %}
-  <div class="card mb-3"><div class="card-header">Closing in the next 30 days</div><div class="list-group list-group-flush">{% for x in closing %}<a class="list-group-item list-group-item-action d-flex" href="/crm/leads/{{ x.pk }}/"><span>{{ x.name }}<div class="crm-sub">{{ x.display_company }} · {{ x.stage|default:"" }}</div></span><span class="ms-auto text-end small {% if x.is_overdue_close %}text-danger{% endif %}">{{ x.expected_close|date:"d M" }}<div>{{ x.expected_revenue|money }}</div></span></a>{% empty %}<div class="list-group-item text-muted small">None.</div>{% endfor %}</div></div>
-  <div class="card mb-3"><div class="card-header">New leads to qualify</div><div class="list-group list-group-flush">{% for x in new_leads %}<a class="list-group-item list-group-item-action" href="/crm/leads/{{ x.pk }}/">{{ x.name }} <span class="crm-sub">{{ x.display_company }}</span></a>{% empty %}<div class="list-group-item text-muted small">None.</div>{% endfor %}</div></div>
+  <div class="kpi-strip mb-3">
+    <a href="/crm/activities/?show=overdue" class="{% if overdue_count %}bad{% endif %}"><span>Overdue</span><b>{{ overdue_count }}</b></a>
+    <a href="/crm/activities/?show=today"><span>Due today</span><b>{{ today_count }}</b></a>
+    <a href="/crm/pipeline/?scope=mine"><span>My open deals</span><b>{{ opps_count }}</b><small>{{ opps_value|money }}</small></a>
+    <span><span>Won in {{ month|date:"F" }}</span><b>{{ won_month }}</b></span>
+  </div>
   {% for r in reminders %}{% include "core/_reminder.html" with compact=True %}{% endfor %}
+  {% if targets %}<div class="card mb-3"><div class="card-header">My target for {{ month|date:"F" }}</div><div class="card-body">{% for t, a, p in targets %}<div class="small mb-1">{{ t.team }}: <b>{{ a.revenue|money }}</b> of {{ t.revenue|money }}</div><div class="progress mb-1" style="height:10px" role="progressbar" aria-valuenow="{{ p }}" aria-valuemin="0" aria-valuemax="100" aria-label="Revenue target"><div class="progress-bar {% if p >= 100 %}bg-success{% endif %}" style="width:{% if p > 100 %}100{% else %}{{ p }}{% endif %}%"></div></div><div class="crm-sub mb-2">{{ a.won_deals }} / {{ t.won_deals }} deals · {{ a.visits }} / {{ t.visits }} visits</div>{% endfor %}</div></div>{% endif %}
+  <div class="card mb-3"><div class="card-header">Closing in the next 30 days</div><div class="list-group list-group-flush">{% for x in closing %}<a class="list-group-item list-group-item-action d-flex gap-2" href="/crm/leads/{{ x.pk }}/"><span class="me-auto">{{ x.display_company }}<div class="crm-sub">{{ x.name }} · {{ x.stage|default:"" }}</div></span><span class="text-end small text-nowrap {% if x.is_overdue_close %}text-danger{% endif %}">{{ x.expected_close|date:"d M" }}<div>{{ x.expected_revenue|money }}</div></span></a>{% empty %}<div class="list-group-item text-muted small">Nothing closing soon.</div>{% endfor %}</div></div>
+  <div class="card mb-3"><div class="card-header">New leads to qualify</div><div class="list-group list-group-flush">{% for x in new_leads %}<a class="list-group-item list-group-item-action" href="/crm/leads/{{ x.pk }}/">{{ x.display_company|default:x.name }}<div class="crm-sub">{{ x.name }}</div></a>{% empty %}<div class="list-group-item text-muted small">No new leads.</div>{% endfor %}</div></div>
 </div></div>
 {% endblock %}

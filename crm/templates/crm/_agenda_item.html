@@ -1,0 +1,14 @@
+{% load crm_tags %}<div class="agenda-item {% if a.done %}done{% elif a.state == 'overdue' %}late{% endif %}">
+  <span class="agenda-icon">{% if stop_no %}<span class="stop-num {% if a.done %}done{% elif a.checked_in_at %}here{% endif %}">{{ stop_no }}</span>{% else %}<i class="bi {{ a.activity_type.icon }}" aria-hidden="true"></i>{% endif %}</span>
+  <div class="agenda-main">
+    <a class="agenda-title" href="{% if a.lead_id %}/crm/leads/{{ a.lead_id }}/{% elif a.partner_id %}/crm/accounts/{{ a.partner_id }}/{% else %}{{ a.get_absolute_url }}{% endif %}">{% if a.partner %}{{ a.partner.name }}{% elif a.lead %}{{ a.lead.display_company }}{% else %}{{ a.summary }}{% endif %}</a>
+    <div class="agenda-sub">{% if a.partner or a.lead %}{{ a.summary }} · {% endif %}<span class="state-{{ a.state }}">{% if a.state == 'overdue' %}{{ a.due_date|date:"D d M" }}, overdue{% elif a.due_time %}{{ a.due_time|time:"H:i" }}{% else %}{{ a.activity_type }}{% endif %}</span>{% if a.checked_in_at and not a.done %} · checked in {{ a.checked_in_at|time:"H:i" }}{% endif %}{% if a.done %} · done{% endif %}</div>
+    {% if not a.done %}<div class="agenda-actions">
+      {% contact_buttons a.account "" "sm" False %}
+      {% if a|can_close:user %}
+        {% if stop_no and not a.checked_in_at %}<form method="post" action="/crm/activities/{{ a.pk }}/checkin/" data-checkin>{% csrf_token %}<input type="hidden" name="lat"><input type="hidden" name="lon"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-pin-map me-1"></i>Check in</button></form>{% endif %}
+        <a class="btn btn-sm btn-success" href="/crm/activities/{{ a.pk }}/done/?next={{ request.path|urlencode }}"><i class="bi bi-check2 me-1"></i>{% if a.is_visit %}Visit report{% else %}Done{% endif %}</a>
+      {% endif %}
+    </div>{% endif %}
+  </div>
+</div>

@@ -12,8 +12,9 @@ from core.reminders import for_user
 
 from .. import briefing as brief
 from .. import reports
-from ..access import BRIEFING_ROLES, REPORT_ROLES, VIEW_ROLES, sees_all, visible_leads
-from ..models import Activity, Lead, SalesTarget, SalesTeam
+from ..access import (BRIEFING_ROLES, EDIT_ROLES, REPORT_ROLES, VIEW_ROLES, sees_all,
+                      visible_leads)
+from ..models import Activity, Lead, SalesTarget, SalesTeam, VisitRoute
 from .common import export_response
 from .config import achievement, month_start
 
@@ -61,13 +62,22 @@ def briefing(request):
                                                  "charts_json": _chart_data(data["charts"])})
 
 
+def _greeting():
+    h = timezone.localtime().hour
+    return "Good morning" if h < 12 else "Good afternoon" if h < 17 else "Good evening"
+
+
 @role_required(*VIEW_ROLES)
 def home(request):
     """My CRM: today's work, my pipeline and my target."""
     today = timezone.localdate()
     u, c = request.user, request.company
     mine = Activity.objects.filter(company=c, user=u, done=False).select_related(
-        "activity_type", "partner", "lead")
+        "activity_type", "partner", "partner__country", "lead", "lead__partner")
+    route = VisitRoute.objects.filter(company=c, user=u, date=today).first()
+    stops = list(route.stops.select_related("activity_type", "partner", "partner__country")
+                 .order_by("route_order", "pk")) if route else []
+    stop_ids = {s.pk for s in stops}
     leads = visible_leads(request)
     if not sees_all(u):
         my_leads = leads.filter(user=u)
@@ -82,7 +92,13 @@ def home(request):
         target_rows.append((t, a, reports.pct(a["revenue"], t.revenue)))
     rems = [r for r in for_user(u, c) if r.kind.startswith("crm")][:4]
     return render(request, "crm/home.html", {
-        "overdue": mine.filter(due_date__lt=today)[:15], "today_acts": mine.filter(due_date=today),
+        "route": route, "stops": stops,
+        "stops_done": sum(1 for s in stops if s.done),
+        "overdue": mine.filter(due_date__lt=today)[:15],
+        "today_acts": [a for a in mine.filter(due_date=today) if a.pk not in stop_ids],
+        "overdue_count": mine.filter(due_date__lt=today).count(),
+        "today_count": mine.filter(due_date=today).count(),
+        "can_edit": u.has_role(*EDIT_ROLES), "greeting": _greeting(),
         "week": mine.filter(due_date__gt=today, due_date__lte=today + timedelta(days=7))[:15],
         "opps_count": opps.count(),
         "opps_value": sum((x.expected_revenue for x in opps), Decimal(0)),

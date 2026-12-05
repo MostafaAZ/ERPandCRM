@@ -1,0 +1,5 @@
+{% if items %}<ol class="tl">{% for it in items %}<li class="tl-item {{ it.kind }}"><i class="bi {{ it.icon }}" aria-hidden="true"></i>
+  <div><div class="tl-head"><span class="tl-label">{{ it.label }}</span> {% if it.url %}<a href="{{ it.url }}">{{ it.title }}</a>{% else %}{{ it.title }}{% endif %}</div>
+  {% if it.detail %}<div class="small">{{ it.detail|linebreaksbr|truncatewords:60 }}</div>{% endif %}
+  <div class="crm-sub">{{ it.when|date:"d M Y H:i" }}{% if it.user %} · {{ it.user }}{% endif %}</div></div></li>{% endfor %}</ol>
+{% else %}<div class="empty-state"><i class="bi bi-clock-history"></i>Nothing has happened yet.</div>{% endif %}

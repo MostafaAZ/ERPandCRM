@@ -244,8 +244,12 @@ def route_new(request):
     a visit (or any other account)."""
     region = Region.objects.filter(pk=request.GET.get("region") or request.POST.get("region"),
                                    country=request.company.country).first()
+    try:
+        day = date.fromisoformat(request.GET.get("date", ""))
+    except ValueError:
+        day = timezone.localdate() + timedelta(days=1)
     form = f.RouteForm(request.POST or None, company=request.company, initial={
-        "user": request.user, "date": timezone.localdate() + timedelta(days=1),
+        "user": request.user, "date": day,
         "region": region})
     if not request.user.has_role("admin", "sales_manager"):
         form.fields["user"].queryset = form.fields["user"].queryset.filter(pk=request.user.pk)
@@ -290,10 +294,17 @@ def route_new(request):
 @role_required(*EDIT_ROLES)
 def route_detail(request, pk):
     route = get_object_or_404(_routes(request), pk=pk)
-    stops = list(route.stops.select_related("partner", "partner__region", "activity_type")
+    stops = list(route.stops.select_related("partner", "partner__region", "partner__country",
+                                            "activity_type", "lead", "user")
                  .order_by("route_order", "pk"))
+    for s in stops:
+        s.checkin_km = None
+        if s.checkin_lat is not None and s.partner and s.partner.latitude is not None:
+            s.checkin_km = round(services._dist((s.checkin_lat, s.checkin_lon),
+                                                (s.partner.latitude, s.partner.longitude)), 1)
     return render(request, "crm/route_detail.html", {
         "route": route, "stops": stops, "km": services.route_distance(stops),
+        "done_count": sum(1 for s in stops if s.done),
         "has_coords": any(s.partner and s.partner.latitude is not None for s in stops),
         "can_edit": route.user_id == request.user.pk or request.user.has_role(
             "admin", "sales_manager")})
@@ -327,3 +338,97 @@ def route_action(request, pk):
     audit(request.user, "update", f"Route {route}: {action}", f"ROUTE-{route.pk}",
           request=request)
     return redirect(route.get_absolute_url())
+
+
+# ---------------------------------------------------------------------------
+# Quick log: record a visit, call or note in two taps
+# ---------------------------------------------------------------------------
+LOG_KINDS = {"visit": (ActivityType.VISIT, "Visit", "bi-geo"),
+             "call": (ActivityType.CALL, "Call", "bi-telephone-outbound"),
+             "note": (ActivityType.TASK, "Note", "bi-journal-text")}
+
+
+def _safe_next(value, default):
+    return value if value and value.startswith("/crm/") and not value.startswith("//") \
+        else default
+
+
+@role_required(*EDIT_ROLES)
+def quick_log(request):
+    """One text box: what happened. The account and lead come from the link.
+    If the user has an open activity of that kind on the same account due
+    today or earlier, it is completed instead of adding a new one."""
+    from ..record import first_type
+
+    src = request.POST if request.method == "POST" else request.GET
+    kind = src.get("kind") if src.get("kind") in LOG_KINDS else "visit"
+    category, label, icon = LOG_KINDS[kind]
+    lead = None
+    if src.get("lead"):
+        lead = get_object_or_404(visible_leads(request), pk=src["lead"])
+    partner = None
+    if src.get("partner"):
+        partner = get_object_or_404(Partner.objects.for_company(request.company),
+                                    pk=src["partner"])
+    elif lead and lead.partner_id:
+        partner = lead.partner.commercial_partner
+    back = _safe_next(src.get("next"), lead.get_absolute_url() if lead else
+                      f"/crm/accounts/{partner.pk}/" if partner else "/crm/my/")
+    atype = first_type(request.company, category)
+    today = timezone.localdate()
+    form = f.QuickLogForm(request.POST or None, initial={"follow_up": None})
+    if request.method == "POST" and atype is None:
+        messages.error(request, f"No “{label}” activity type is set up. A sales manager can "
+                                "add one under CRM settings → Activity types.")
+    elif request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        open_qs = visible_activities(request).filter(
+            user=request.user, done=False, activity_type__category=category,
+            due_date__lte=today)
+        if lead:
+            open_qs = open_qs.filter(lead=lead)
+        elif partner:
+            open_qs = open_qs.filter(partner=partner)
+        act = open_qs.order_by("due_date", "pk").first() if (lead or partner) else None
+        if act is None:
+            act = services.schedule(request.company, request.user, atype,
+                                    d["summary"] or f"{label}"
+                                    + (f" – {partner.name}" if partner else ""),
+                                    today, request.user, lead=lead, partner=partner,
+                                    request=request)
+        services.mark_done(act, request.user, d["outcome"], request=request)
+        if d.get("follow_up"):
+            call = first_type(request.company, ActivityType.CALL) or atype
+            services.schedule(request.company, request.user, call,
+                              f"Follow-up: {act.summary}", d["follow_up"], request.user,
+                              lead=lead, partner=partner, request=request)
+        messages.success(request, f"{label} logged." + (" Follow-up planned." if d.get(
+            "follow_up") else ""))
+        return redirect(back)
+    return render(request, "crm/quick_log.html", {
+        "form": form, "kind": kind, "label": label, "icon": icon, "kinds": LOG_KINDS,
+        "lead": lead, "partner": partner, "back": back, "atype": atype,
+        "next": src.get("next", "")})
+
+
+@role_required(*EDIT_ROLES)
+@require_POST
+def stop_checkin(request, pk):
+    """Check in at a route stop: the time, and the phone's position if sent."""
+    from decimal import Decimal, InvalidOperation
+
+    a = _get(request, pk, edit=True)
+    if not a.done and a.checked_in_at is None:
+        a.checked_in_at = timezone.now()
+        try:
+            lat, lon = Decimal(request.POST.get("lat", "")), Decimal(request.POST.get("lon", ""))
+            if -90 <= lat <= 90 and -180 <= lon <= 180:
+                a.checkin_lat, a.checkin_lon = round(lat, 6), round(lon, 6)
+        except (InvalidOperation, ValueError):
+            pass
+        a.save(update_fields=["checked_in_at", "checkin_lat", "checkin_lon"])
+        audit(request.user, "checkin", f"Checked in: {a}", f"ACT-{a.pk}", request=request)
+        messages.success(request, f"Checked in at {a.account or a.summary}.")
+    return redirect(_safe_next(request.POST.get("next"),
+                               a.route.get_absolute_url() if a.route_id else
+                               a.get_absolute_url()))

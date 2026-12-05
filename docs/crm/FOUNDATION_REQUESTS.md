@@ -62,3 +62,11 @@ active on every page of the module, next to the page actually open.
 - **Request:** an `exact=True` option on `NavItem`, or matching on the
   longest URL only.
 - **Workaround:** "My CRM" is served at `/crm/my/`; `/crm/` redirects there.
+
+## 7. Dialling code on countries
+
+WhatsApp links need numbers in international form. Numbers are often stored
+in national form ("0100 …").
+
+- **Request:** a `dial_code` field on `core.Country` (e.g. "20" for Egypt).
+- **Workaround:** `crm/contact.py` keeps a small table of dialling codes.

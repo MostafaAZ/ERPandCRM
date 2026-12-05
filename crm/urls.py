@@ -12,6 +12,7 @@ urlpatterns = [
     path("my/", reports.home, name="home"),
     # Leads and opportunities
     path("pipeline/", leads.pipeline, name="pipeline"),
+    path("pipeline/add/", leads.pipeline_add, name="pipeline_add"),
     path("leads/", leads.lead_list, name="leads"),
     path("opportunities/", leads.opportunity_list, name="opportunities"),
     path("leads/new/", leads.lead_edit, name="lead_new"),
@@ -45,6 +46,8 @@ urlpatterns = [
     path("activities/new/", activities.activity_edit, name="activity_new"),
     path("activities/<int:pk>/", activities.activity_edit, name="activity_edit"),
     path("activities/<int:pk>/done/", activities.activity_done, name="activity_done"),
+    path("log/", activities.quick_log, name="quick_log"),
+    path("activities/<int:pk>/checkin/", activities.stop_checkin, name="checkin"),
     path("calendar/", activities.calendar_view, name="calendar"),
     path("routes/", activities.route_list, name="routes"),
     path("routes/new/", activities.route_new, name="route_new"),
