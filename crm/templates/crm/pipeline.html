@@ -1,33 +1,62 @@
-{% extends "crm/_base.html" %}{% load core_tags %}
+{% extends "crm/_base.html" %}{% load core_tags crm_tags %}
 {% block title %}Pipeline{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><h1 class="h4 mb-0">Pipeline</h1>
-<ul class="nav nav-pills small ms-md-3">{% for t in teams %}<li class="nav-item"><a class="nav-link py-1 {% if team.pk == t.pk %}active{% endif %}" href="?team={{ t.pk }}">{{ t.name }}</a></li>{% endfor %}<li class="nav-item"><a class="nav-link py-1 {% if not team %}active{% endif %}" href="?team=none">No team</a></li></ul>
-{% if can_edit %}<a href="/crm/leads/new/?kind=opportunity" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New opportunity</a>{% endif %}</div>
-<form class="row g-2 mb-3 crm-filter" method="get"><input type="hidden" name="team" value="{% if team %}{{ team.pk }}{% else %}none{% endif %}">
-  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ g.q }}" placeholder="Search"></div>
-  <div class="col-md-2"><select name="user" class="form-select form-select-sm"><option value="">All reps</option>{% for u in users %}<option value="{{ u.pk }}" {% if g.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><select name="region" class="form-select form-select-sm"><option value="">All regions</option>{% for r in regions %}<option value="{{ r.pk }}" {% if g.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="won" value="1" id="won" {% if g.won == '1' %}checked{% endif %}><label class="form-check-label small" for="won">All won deals (default: last 30 days)</label></div></div>
-  <div class="col-md-1"><button class="btn btn-sm btn-outline-primary w-100">Filter</button></div>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0">Pipeline</h1>
+  {% if teams|length > 1 or not team %}<nav class="pipe-tabs" aria-label="Pipelines">{% for t in teams %}<a class="{% if team.pk == t.pk %}active{% endif %}" href="?team={{ t.pk }}&scope={{ scope }}">{{ t.name }}</a>{% endfor %}<a class="{% if not team %}active{% endif %}" href="?team=none&scope={{ scope }}">No team</a></nav>{% elif team %}<span class="crm-sub">{{ team.name }}</span>{% endif %}
+  {% if can_edit %}<a href="/crm/leads/new/?kind=opportunity" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New opportunity</a>{% endif %}
+</div>
+
+<form class="pipe-filters" method="get" data-autosubmit>
+  <input type="hidden" name="team" value="{% if team %}{{ team.pk }}{% else %}none{% endif %}">
+  <div class="seg" role="radiogroup" aria-label="Whose opportunities">
+    {% for val, label in "mine:Mine,team:Team,all:All"|split_pairs %}<input type="radio" class="btn-check" name="scope" id="scope-{{ val }}" value="{{ val }}" {% if scope == val %}checked{% endif %}><label class="btn btn-sm btn-outline-primary" for="scope-{{ val }}">{{ label }}</label>{% endfor %}
+  </div>
+  {% if sees_all %}<select name="user" class="form-select form-select-sm" aria-label="Salesperson"><option value="">Every salesperson</option>{% for u in users %}<option value="{{ u.pk }}" {% if g.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>{% endif %}
+  <select name="region" class="form-select form-select-sm" aria-label="Region"><option value="">Every region</option>{% for r in regions %}<option value="{{ r.pk }}" {% if g.region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+  <input class="form-control form-control-sm" type="search" name="q" value="{{ g.q }}" placeholder="Search title, customer, number" aria-label="Search">
+  <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" name="won" value="1" id="won" {% if g.won == '1' %}checked{% endif %}><label class="form-check-label small" for="won">All won deals</label></div>
+  <noscript><button class="btn btn-sm btn-outline-primary">Apply</button></noscript>
+  <span class="pipe-total ms-auto">Open: <b>{{ board_total|money }}</b> · weighted <b>{{ board_weighted|money }}</b> {{ company.currency.code }}</span>
 </form>
-{% if can_edit %}<p class="crm-sub mb-2"><i class="bi bi-arrows-move me-1"></i>Drag a card to another stage. The probability follows the stage unless it was set by hand.</p>{% endif %}
+
+{% if can_edit %}<p class="crm-sub mb-2 d-none d-md-block"><i class="bi bi-arrows-move me-1"></i>Drag a card to another stage, or select a card and press <kbd>←</kbd> / <kbd>→</kbd>. The probability follows the stage unless it was set by hand.</p>{% endif %}
+<nav class="lane-jump" aria-label="Go to stage">{% for col in columns %}<a href="#lane-{{ col.stage.pk }}">{{ col.stage.name }}<b>{{ col.count }}</b></a>{% endfor %}</nav>
+<div class="visually-hidden" aria-live="polite" data-board-status></div>
 <div class="board" data-board data-csrf="{{ csrf_token }}">
 {% for col in columns %}
-<div class="lane {% if col.stage.folded %}folded{% endif %} {% if col.stage.is_won %}won{% endif %}">
-  <div class="lane-head"><div class="lane-title">{{ col.stage.name }} <span class="badge text-bg-light">{{ col.items|length }}</span><span class="ms-auto crm-sub">{{ col.stage.probability }}%</span></div>
-  <div class="lane-sum">{{ col.total|money }} · weighted {{ col.weighted|money }}</div></div>
-  <div class="lane-body" data-stage="{{ col.stage.pk }}">
+<section class="lane {% if col.stage.folded %}folded{% endif %} {% if col.stage.is_won %}won{% endif %} {% if not col.items %}is-empty{% endif %}" id="lane-{{ col.stage.pk }}" aria-label="{{ col.stage.name }}">
+  <header class="lane-head">
+    <div class="lane-title"><span>{{ col.stage.name }}</span><span class="badge rounded-pill text-bg-light" data-lane-count>{{ col.count }}</span><span class="ms-auto crm-sub" title="Probability of this stage">{{ col.stage.probability }}%</span>
+    {% if can_edit and not col.stage.is_won %}<button type="button" class="btn btn-sm btn-link p-0 ms-1 lane-add" data-toggle-add="add-{{ col.stage.pk }}" aria-expanded="false" aria-controls="add-{{ col.stage.pk }}" title="Add an opportunity to {{ col.stage.name }}"><i class="bi bi-plus-circle"></i></button>{% endif %}</div>
+    <div class="lane-sum"><b>{{ col.total|money }}</b>{% if not col.stage.is_won %} · weighted {{ col.weighted|money }}{% else %} · last 30 days{% endif %}</div>
+  </header>
+  {% if can_edit and not col.stage.is_won %}<form class="lane-quick" id="add-{{ col.stage.pk }}" method="post" action="/crm/pipeline/add/" hidden>{% csrf_token %}
+    <input type="hidden" name="stage" value="{{ col.stage.pk }}"><input type="hidden" name="team" value="{{ team.pk|default:'' }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input class="form-control form-control-sm" name="customer" list="crm-accounts" placeholder="Customer" aria-label="Customer" autocomplete="off">
+    <input class="form-control form-control-sm" name="name" placeholder="What do they need?" aria-label="Title">
+    <div class="d-flex gap-1"><input class="form-control form-control-sm" name="amount" inputmode="decimal" placeholder="Amount" aria-label="Expected revenue"><button class="btn btn-sm btn-primary">Add</button></div>
+  </form>{% endif %}
+  <div class="lane-body" data-stage="{{ col.stage.pk }}" data-won="{{ col.stage.is_won|yesno:'1,0' }}">
   {% for x in col.items %}
-    <div class="deal {% if x.is_overdue_close %}late{% endif %}" data-id="{{ x.pk }}" {% if can_edit and not x.is_won %}draggable="true"{% endif %}>
-      <a class="deal-title" href="/crm/leads/{{ x.pk }}/">{{ x.name }}</a>
-      <div class="deal-meta">{{ x.display_company }}</div>
-      <div class="deal-foot"><span class="amount">{{ x.expected_revenue|money }}</span><span class="stars">{% for i in "123" %}<i class="bi bi-star-fill {% if forloop.counter > x.priority %}off{% endif %}"></i>{% endfor %}</span>{% if x.expected_close %}<span class="crm-sub {% if x.is_overdue_close %}text-danger{% endif %}">{{ x.expected_close|date:"d M" }}</span>{% endif %}<span class="owner" title="{{ x.user|default:'Unassigned' }}">{% if x.user %}{{ x.user.first_name|slice:":1" }}{{ x.user.last_name|slice:":1" }}{% else %}?{% endif %}</span></div>
-    </div>
-  {% endfor %}
+    <article class="deal {% if x.flagged %}late{% endif %}" data-id="{{ x.pk }}" {% if can_edit and not x.is_won %}draggable="true" tabindex="0" aria-roledescription="opportunity card" aria-describedby="deal-help"{% endif %}>
+      <a class="deal-title" href="/crm/leads/{{ x.pk }}/">{{ x.display_company }}</a>
+      <div class="deal-meta">{{ x.name }}</div>
+      <div class="deal-row"><span class="amount">{{ x.expected_revenue|money }}</span>
+        {% if x.expected_close %}<span class="{% if x.is_overdue_close %}text-danger fw-semibold{% endif %}" title="Expected close"><i class="bi bi-flag"></i> {{ x.expected_close|date:"d M" }}</span>{% endif %}
+        <span class="owner" title="{{ x.user|default:'Unassigned' }}">{% if x.user %}{{ x.user.first_name|slice:":1" }}{{ x.user.last_name|slice:":1" }}{% else %}?{% endif %}</span></div>
+      {% if not x.is_won %}<div class="deal-next {% if x.next_late %}late{% elif x.no_next %}none{% endif %}">
+        {% if x.next_act %}<i class="bi {{ x.next_act.activity_type.icon }}"></i> {{ x.next_act.due_date|date:"d M" }} · {{ x.next_act.summary|truncatechars:38 }}{% if x.next_late %} <span class="badge text-bg-danger">overdue</span>{% endif %}
+        {% else %}<i class="bi bi-exclamation-circle"></i> No next step{% endif %}</div>
+      {% if can_edit %}<div class="dropdown deal-move"><button class="btn btn-sm btn-link p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Move {{ x.display_company }} to another stage">Move to <i class="bi bi-chevron-down"></i></button>
+        <ul class="dropdown-menu">{% for s in stages %}{% if s.pk != x.stage_id %}<li><form method="post" action="/crm/leads/{{ x.pk }}/stage/">{% csrf_token %}<input type="hidden" name="stage" value="{{ s.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="dropdown-item" data-move-to="{{ s.pk }}">{{ s.name }}</button></form></li>{% endif %}{% endfor %}</ul></div>{% endif %}{% endif %}
+    </article>
+  {% empty %}<div class="lane-empty">No opportunities</div>{% endfor %}
   </div>
+</section>
+{% empty %}<div class="card w-100"><div class="empty-state"><i class="bi bi-kanban"></i>No pipeline stages yet.{% if can_edit %} A sales manager adds them under <a href="/crm/settings/stages/">CRM settings → Pipeline stages</a>.{% endif %}</div></div>{% endfor %}
 </div>
-{% empty %}<div class="card w-100"><div class="empty-state"><i class="bi bi-kanban"></i>No pipeline stages yet. A sales manager can add them under CRM settings → Pipeline stages.</div></div>{% endfor %}
-</div>
-{% if no_stage %}<div class="section-title">Without a stage of this pipeline</div><div class="list-group">{% for x in no_stage %}<a class="list-group-item list-group-item-action" href="/crm/leads/{{ x.pk }}/">{{ x.number }} {{ x.name }}</a>{% endfor %}</div>{% endif %}
+<p id="deal-help" class="visually-hidden">Press the left or right arrow key to move this opportunity to the previous or next stage. Press Enter to open it.</p>
+<datalist id="crm-accounts">{% for n in account_names %}<option value="{{ n }}">{% endfor %}</datalist>
+{% if no_stage %}<div class="section-title">Not on a stage of this pipeline</div><div class="list-group">{% for x in no_stage %}<a class="list-group-item list-group-item-action" href="/crm/leads/{{ x.pk }}/">{{ x.number }} {{ x.name }} <span class="crm-sub">{{ x.stage|default:"no stage" }}</span></a>{% endfor %}</div>{% endif %}
 {% endblock %}

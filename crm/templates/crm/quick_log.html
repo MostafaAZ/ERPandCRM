@@ -1,0 +1,20 @@
+{% extends "crm/_base.html" %}
+{% block title %}Log a {{ label|lower }}{% endblock %}
+{% block content %}
+<div class="quick-log-page">
+<nav class="rec-kicker" aria-label="Breadcrumb"><a href="{{ back }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</a></nav>
+<h1 class="h4 mb-1">Log a {{ label|lower }}</h1>
+<p class="crm-sub mb-3">{% if partner %}<i class="bi bi-building" aria-hidden="true"></i> {{ partner.name }}{% endif %}{% if lead %}{% if partner %} · {% endif %}{{ lead.number }} {{ lead.name }}{% endif %}{% if not partner and not lead %}Not linked to a customer. Open a customer or opportunity first to link it.{% endif %}</p>
+<nav class="seg mb-3" aria-label="What to log">{% for k, v in kinds.items %}<a class="btn btn-sm {% if k == kind %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?kind={{ k }}{% if partner %}&partner={{ partner.pk }}{% endif %}{% if lead %}&lead={{ lead.pk }}{% endif %}&next={{ next|urlencode }}" {% if k == kind %}aria-current="true"{% endif %}><i class="bi {{ v.2 }} me-1"></i>{{ v.1 }}</a>{% endfor %}</nav>
+{% if not atype %}<div class="alert alert-warning small">No “{{ label }}” activity type is set up. A sales manager can add one under CRM settings → Activity types.</div>{% endif %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  <input type="hidden" name="kind" value="{{ kind }}">{% if partner %}<input type="hidden" name="partner" value="{{ partner.pk }}">{% endif %}{% if lead %}<input type="hidden" name="lead" value="{{ lead.pk }}">{% endif %}<input type="hidden" name="next" value="{{ next }}">
+  {% for field in form %}<div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+    {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+  </div>{% endfor %}
+  <div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1 flex-sm-grow-0" {% if not atype %}disabled{% endif %}><i class="bi bi-check2 me-1"></i>Save</button><a href="{{ back }}" class="btn btn-outline-secondary">Cancel</a></div>
+</div></form>
+</div>
+{% endblock %}

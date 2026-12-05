@@ -1,0 +1,5 @@
+{% load core_tags %}
+{% if docs %}<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle"><thead><tr><th>Document</th><th>Status</th><th>Date</th><th class="text-end">Total</th></tr></thead><tbody>
+{% for d in docs %}<tr><td><a href="{{ d.url }}">{{ d.name }}</a></td><td><span class="badge {% if d.is_order %}text-bg-success{% else %}text-bg-info{% endif %}">{{ d.state_label }}</span></td><td class="text-nowrap">{{ d.date|date:"d M Y" }}</td><td class="text-end text-nowrap">{{ d.total|money }} {{ d.currency }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% else %}<div class="empty-state"><i class="bi bi-file-earmark-text"></i>{{ empty|default:"No quotation or order yet." }}</div>{% endif %}

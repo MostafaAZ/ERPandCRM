@@ -1,8 +1,11 @@
 """Accounts: the CRM profile on top of contacts."""
+from decimal import Decimal
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from contacts.models import Partner, PartnerType
@@ -66,20 +69,50 @@ def account_detail(request, pk):
         "stage", "user")
     acts = visible_activities(request).filter(Q(partner=p) | Q(lead__partner=p)).select_related(
         "activity_type", "user").distinct()
+    acts = list(acts)
+    done_acts = sorted((a for a in acts if a.done), key=lambda a: a.done_at or a.created_at,
+                       reverse=True)
     summary = integrations.customer_sales_summary(request.company, p)
+    from ..record import first_type, next_activity
+    open_leads = [x for x in leads if x.status == "open"]
+    planned = [a for a in acts if not a.done]
+    nxt = next_activity(planned)
+    lots = integrations.near_expiry_lots(request.company, customer=p) if p.is_customer else []
+    offer_type = first_type(request.company, "offer")
+    last_visit = next((a for a in done_acts if a.activity_type.category == "visit"), None)
+    licences = list(p.licences.select_related("licence_type"))
+    docs = integrations.customer_orders(request.company, p)
     return render(request, "crm/account_detail.html", {
         "p": p, "profile": profile,
         "people": profile.people.select_related("person") if profile else [],
         "reps": profile.reps.select_related("product_line", "user") if profile else [],
-        "open_leads": [x for x in leads if x.status == "open"],
+        "open_leads": open_leads,
         "closed_leads": [x for x in leads if x.status in ("won", "lost")][:10],
-        "planned": [a for a in acts if not a.done][:20],
-        "history": [a for a in acts if a.done][:20],
+        "pipeline_value": sum((x.expected_revenue for x in open_leads
+                               if x.kind == "opportunity"), Decimal(0)),
+        "planned": planned[:30], "history": done_acts[:30],
+        "next_act": nxt, "last_visit": last_visit,
+        "visit_due": _visit_due(profile, last_visit, request.company),
         "missing": p.missing_licences_to_buy() if p.is_customer else [],
-        "licences": p.licences.select_related("licence_type"),
+        "licences": licences, "lots": lots, "offer_type": offer_type, "docs": docs,
+        "sales_ready": integrations.erp_available("sales"),
+        "inventory_ready": integrations.erp_available("inventory"),
         "summary": summary, "plans": ActivityPlan.objects.filter(
             company=request.company, applies_to=ActivityPlan.ACCOUNT, is_active=True),
+        "plan_query": f"partner={p.pk}", "today": timezone.localdate(),
         "can_edit": request.user.has_role(*EDIT_ROLES)})
+
+
+def _visit_due(profile, last_visit, company):
+    """The date the next routine visit is due, from the visit interval."""
+    from datetime import timedelta
+
+    from core.rules import rule_int
+    days = (profile.visit_interval_days if profile and profile.visit_interval_days else
+            rule_int("crm_visit_interval_days", company))
+    if last_visit is None or last_visit.done_at is None:
+        return None
+    return timezone.localtime(last_visit.done_at).date() + timedelta(days=days)
 
 
 @role_required(*EDIT_ROLES)

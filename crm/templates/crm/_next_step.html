@@ -1,0 +1,15 @@
+{% load crm_tags %}
+<div class="next-step card mb-3 {% if not next_act %}empty{% elif next_act.state == 'overdue' %}late{% endif %}">
+  <div class="card-body d-flex flex-wrap align-items-center gap-2">
+    <span class="ns-label">Next step</span>
+    {% if next_act %}
+      <i class="bi {{ next_act.activity_type.icon }} fs-5" aria-hidden="true"></i>
+      <div class="flex-grow-1"><a href="{{ next_act.get_absolute_url }}" class="fw-semibold">{{ next_act.summary }}</a>
+        <div class="crm-sub"><span class="state-{{ next_act.state }}">{{ next_act.due_date|date:"D d M" }}{% if next_act.due_time %} {{ next_act.due_time|time:"H:i" }}{% endif %}{% if next_act.state == 'overdue' %} · overdue{% endif %}</span> · {{ next_act.activity_type }} · {{ next_act.user }}</div></div>
+      {% if next_act|can_close:user %}<a class="btn btn-sm btn-success" href="/crm/activities/{{ next_act.pk }}/done/?next={{ request.path|urlencode }}"><i class="bi bi-check2 me-1"></i>Done</a>{% endif %}
+    {% else %}
+      <div class="flex-grow-1 text-muted">Nothing planned. Plan the next call or visit so this does not go cold.</div>
+    {% endif %}
+    {% if can_edit %}<a class="btn btn-sm btn-outline-primary" href="/crm/activities/new/?{{ plan_query }}&next={{ request.path|urlencode }}"><i class="bi bi-calendar-plus me-1"></i>Plan{% if next_act %} another{% endif %}</a>{% endif %}
+  </div>
+</div>

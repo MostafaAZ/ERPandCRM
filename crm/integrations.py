@@ -67,7 +67,7 @@ def create_quotation(opportunity, user):
     return svc.create_quotation(
         company=opportunity.company, customer=opportunity.partner,
         lines=quotation_lines(opportunity), user=user,
-        origin=f"CRM opportunity {opportunity.number}", note=opportunity.name)
+        origin=quotation_origin(opportunity), note=opportunity.name)
 
 
 # ---------------------------------------------------------------------------
@@ -166,3 +166,55 @@ def status_summary():
         ("Customer purchase history", "sales.services.customer_sales_summary",
          erp_available("sales")),
     ]
+
+
+# ---------------------------------------------------------------------------
+# Documents shown on CRM record pages (read only)
+# ---------------------------------------------------------------------------
+QUOTATION_STATES = ("draft", "sent", "to_approve")
+ORDER_STATES = ("sale", "done")
+
+
+def _doc(so):
+    return {"name": so.name, "state": so.state, "state_label": so.get_state_display(),
+            "date": so.date_order, "total": so.amount_total, "currency": so.currency.code,
+            "url": so.get_absolute_url(),
+            "is_quotation": so.state in QUOTATION_STATES, "is_order": so.state in ORDER_STATES}
+
+
+def _sale_orders():
+    if not apps.is_installed("sales"):
+        return None
+    try:
+        from sales.models import SaleOrder
+    except ImportError:
+        return None
+    return SaleOrder
+
+
+def quotation_origin(opportunity):
+    return f"CRM opportunity {opportunity.number}"
+
+
+def opportunity_documents(opportunity):
+    """Quotations and orders made from this opportunity (the ERP records the
+    opportunity number as their origin). [] before the merge."""
+    SaleOrder = _sale_orders()
+    if SaleOrder is None:
+        return []
+    qs = SaleOrder.objects.filter(company=opportunity.company,
+                                  origin=quotation_origin(opportunity)).exclude(
+        state="cancelled").select_related("currency").order_by("-date_order", "-pk")
+    return [_doc(so) for so in qs]
+
+
+def customer_orders(company, customer, limit=10):
+    """The customer's latest quotations and orders in the ERP. [] before the
+    merge."""
+    SaleOrder = _sale_orders()
+    if SaleOrder is None:
+        return []
+    top = customer.commercial_partner
+    qs = SaleOrder.objects.filter(company=company, customer=top).exclude(
+        state="cancelled").select_related("currency").order_by("-date_order", "-pk")[:limit]
+    return [_doc(so) for so in qs]

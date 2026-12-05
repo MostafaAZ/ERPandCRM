@@ -361,15 +361,15 @@ def seed(company, stdout):
                 offer_price=Decimal("70.00"), offer_outcome=Activity.PENDING)
         Activity.objects.filter(pk=a.pk).update(done_at=now - timedelta(days=8))
 
-    # A route for tomorrow
+    # Today's route (shown first on the rep's "My CRM")
     route = VisitRoute.objects.create(company=company, user=mona,
-                                      date=today + timedelta(days=1), region=R["Sharqia"],
+                                      date=today, region=R["Sharqia"],
                                       start_point="Zagazig office")
     for i, name in enumerate(["Golden Wing Poultry Farms", "El Nour Veterinary Pharmacy",
                               "Al Amal Layer Farm"], start=1):
         p = customers.get(name)
         if p:
-            act("visit", f"Visit {p.name}", mona, 1, partner=p, route=route, route_order=i)
+            act("visit", f"Visit {p.name}", mona, 0, partner=p, route=route, route_order=i)
     services.order_route(route)
 
     # Segments and campaigns ----------------------------------------------------

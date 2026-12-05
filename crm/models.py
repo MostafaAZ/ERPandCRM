@@ -562,6 +562,10 @@ class Activity(CompanyOwned):
     outcome = models.TextField("Outcome / visit report", blank=True)
     products_presented = models.ManyToManyField("products.Product", blank=True,
                                                 related_name="+")
+    # Field visits: check-in on arrival (time, and the phone's position when allowed).
+    checked_in_at = models.DateTimeField(null=True, blank=True)
+    checkin_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    checkin_lon = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
     # Near-expiry offer: a specific lot offered before it is written off.
     product = models.ForeignKey("products.Product", null=True, blank=True,
